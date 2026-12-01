@@ -12,7 +12,17 @@ interface ActivityLogEntry {
   action: string;
   entity: string;
   entity_id?: string;
-  details?: Record<string, any>;
+  details?: {
+    productName?: string;
+    orderId?: string;
+    quantity?: number;
+    totalQuantity?: number;
+    itemCount?: number;
+    name?: string;
+    stock?: number;
+    initialStock?: number;
+  };
+  performed_by_email?: string;
   ip_address?: string;
   user_agent?: string;
   http_method?: string;
@@ -62,14 +72,23 @@ export default function ActivityLog({
   const [error, setError] = useState<string | null>(null);
   const [totalCount, setTotalCount] = useState(0);
   const [currentPage, setCurrentPage] = useState(page);
+  const [request, setRequest] = useState({ pageNum: 1, attempt: 0 });
+  const filterKey = JSON.stringify([action, entity, performedBy, perPage]);
+  const [previousFilterKey, setPreviousFilterKey] = useState(filterKey);
 
-  const fetchActivities = async (pageNum: number) => {
-    try {
-      setLoading(true);
-      setError(null);
+  if (filterKey !== previousFilterKey) {
+    setPreviousFilterKey(filterKey);
+    setCurrentPage(1);
+    setLoading(true);
+    setError(null);
+    setRequest((previous) => ({ pageNum: 1, attempt: previous.attempt + 1 }));
+  }
 
+  useEffect(() => {
+    let active = true;
+    const fetchActivities = async () => {
       const params = new URLSearchParams({
-        page: pageNum.toString(),
+        page: request.pageNum.toString(),
         per_page: perPage.toString(),
       });
 
@@ -77,27 +96,40 @@ export default function ActivityLog({
       if (entity) params.append("entity", entity);
       if (performedBy) params.append("performed_by", performedBy);
 
-      const result = await apiGet<{ activities: ActivityLogEntry[]; count: number }>(
-        `/api/activity?${params.toString()}`
-      );
+      try {
+        const result = await apiGet<{ activities: ActivityLogEntry[]; count: number }>(
+          `/api/activity?${params.toString()}`
+        );
 
-      if (!result.success) {
-        throw new Error(result.error || "Failed to fetch activity logs");
+        if (!result.success) {
+          throw new Error(result.error || "Failed to fetch activity logs");
+        }
+        if (!active) return;
+
+        setActivities(result.data?.activities || []);
+        setTotalCount(result.data?.count || 0);
+        setCurrentPage(request.pageNum);
+        setError(null);
+      } catch (err) {
+        if (active) {
+          setError(err instanceof Error ? err.message : "Failed to load activity logs");
+        }
+      } finally {
+        if (active) setLoading(false);
       }
+    };
 
-      setActivities(result.data?.activities || []);
-      setTotalCount(result.data?.count || 0);
-      setCurrentPage(pageNum);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to load activity logs");
-    } finally {
-      setLoading(false);
-    }
+    void fetchActivities();
+    return () => {
+      active = false;
+    };
+  }, [action, entity, performedBy, perPage, request]);
+
+  const loadPage = (pageNum: number) => {
+    setLoading(true);
+    setError(null);
+    setRequest((previous) => ({ pageNum, attempt: previous.attempt + 1 }));
   };
-
-  useEffect(() => {
-    fetchActivities(1);
-  }, [action, entity, performedBy, perPage]);
 
   const getActionColor = (act: string): string => {
     return actionColors[act] || "bg-gray-500/20 text-gray-400 border-gray-500/30";
@@ -166,7 +198,7 @@ export default function ActivityLog({
         <Button
           variant="secondary"
           size="sm"
-          onClick={() => fetchActivities(currentPage)}
+          onClick={() => loadPage(currentPage)}
           className="mt-3"
         >
           Retry
@@ -240,7 +272,7 @@ export default function ActivityLog({
                 <div className="text-xs text-theme-secondary space-x-3">
                   <span>{formatDate(activity.created_at)}</span>
                   <span>•</span>
-                  <span>By: <span className="font-semibold text-theme">{(activity as any).performed_by_email || activity.performed_by}</span></span>
+                  <span>By: <span className="font-semibold text-theme">{activity.performed_by_email || activity.performed_by}</span></span>
                   {activity.ip_address && activity.ip_address !== "unknown" && (
                     <span title={activity.ip_address}>IP: {activity.ip_address}</span>
                   )}
@@ -274,7 +306,7 @@ export default function ActivityLog({
             variant="ghost"
             size="sm"
             disabled={currentPage === 1}
-            onClick={() => fetchActivities(currentPage - 1)}
+            onClick={() => loadPage(currentPage - 1)}
           >
             ← Prev
           </Button>
@@ -297,7 +329,7 @@ export default function ActivityLog({
                   key={pageNum}
                   variant={pageNum === currentPage ? "primary" : "ghost"}
                   size="sm"
-                  onClick={() => fetchActivities(pageNum)}
+                  onClick={() => loadPage(pageNum)}
                 >
                   {pageNum}
                 </Button>
@@ -309,7 +341,7 @@ export default function ActivityLog({
             variant="ghost"
             size="sm"
             disabled={currentPage === totalPages}
-            onClick={() => fetchActivities(currentPage + 1)}
+            onClick={() => loadPage(currentPage + 1)}
           >
             Next →
           </Button>

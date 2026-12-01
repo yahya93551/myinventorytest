@@ -27,8 +27,8 @@ type Props = {
   categories: string[];
   loadingCategories?: boolean;
   customFields?: CustomField[];
-  customData?: Record<string, any>;
-  setCustomData?: (data: Record<string, any>) => void;
+  customData?: Record<string, string | number | boolean | null>;
+  setCustomData?: (data: Record<string, string | number | boolean | null>) => void;
   addProductHandler: (imageFile?: File | null) => void;
   isSubmitting?: boolean;
 };
@@ -63,7 +63,7 @@ export default function AddProductForm({
 
   const handleCustomFieldChange = (
     fieldName: string,
-    value: any
+    value: string | number | boolean | null
   ) => {
     if (!setCustomData) return;
 
@@ -391,10 +391,9 @@ export default function AddProductForm({
                   customData?.[field.field_name]
                 }
                 onChange={(value) =>
-                  handleCustomFieldChange(
-                    field.field_name,
-                    value
-                  )
+                  value !== undefined
+                    ? handleCustomFieldChange(field.field_name, value)
+                    : handleCustomFieldChange(field.field_name, null)
                 }
                 disabled={false}
               />

@@ -1,7 +1,6 @@
 // lib/bulk.ts - Bulk operations for efficient batch processing
-import { z } from "zod";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
-import { Product, BulkSaleItem } from "@/types";
+import { Product } from "@/types";
 
 /**
  * Bulk insert products with transaction-like safety

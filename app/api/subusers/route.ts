@@ -70,11 +70,12 @@ async function authorizeOwner(authHeader: string | null | undefined): Promise<Ow
 
   const user = userData.user;
 
-  let { data: membership, error: membershipError } = await supabaseAdmin
+  const { data: initialMembership, error: membershipError } = await supabaseAdmin
     .from("tenant_members")
     .select("tenant_id, role, active")
     .eq("user_id", user.id)
     .maybeSingle();
+  let membership = initialMembership;
 
   if (membershipError) {
     return { error: membershipError.message || "Failed to verify user role" };
@@ -203,7 +204,13 @@ export async function POST(req: Request) {
   }
 
   if (!newUser) {
-    const createPayload: Record<string, unknown> = {
+    const createPayload: {
+      password: string;
+      email_confirm: boolean;
+      phone_confirm?: boolean;
+      phone?: string;
+      email?: string;
+    } = {
       password,
       email_confirm: true,
     };
@@ -219,7 +226,7 @@ export async function POST(req: Request) {
     const {
       data: createData,
       error: createError,
-    } = await supabaseAdmin.auth.admin.createUser(createPayload as any);
+    } = await supabaseAdmin.auth.admin.createUser(createPayload);
 
     if (createError || !createData?.user) {
       return NextResponse.json({ error: createError?.message || "Failed to create sub-user" }, { status: 500 });

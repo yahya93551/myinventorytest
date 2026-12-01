@@ -12,7 +12,7 @@ import { useSubscription } from "@/hooks/useSubscription";
 import DebtModal, { DebtFormValues } from "../../components/DebtModal";
 import DebtCard, { DebtRecord } from "../../components/DebtCard";
 import Button from "../../components/Button";
-import { Search, Plus } from "lucide-react";
+import { Plus } from "lucide-react";
 import DebouncedDebtSearch from "./DebouncedDebtSearch";
 
 type DebtApiRecord = {
@@ -61,12 +61,9 @@ export default function DebtsPage() {
   const isOwner = roleData?.role === "owner";
 
   useEffect(() => {
-    if (authLoading || roleLoading) return;
+    if (authLoading || roleLoading || roleIsError || !isOwner) return;
 
     const fetchDebts = async () => {
-      setLoading(true);
-      setError(null);
-
       try {
         const response = await apiGet<DebtApiRecord[]>("/api/debts");
         setDebts((response.data || []).map(toStoredDebt));
@@ -77,21 +74,7 @@ export default function DebtsPage() {
       }
     };
 
-    if (roleIsError) {
-      const errorMessage = roleError instanceof Error ? roleError.message : "Failed to verify access";
-      setError(errorMessage);
-      setLoading(false);
-      return;
-    }
-
-    if (!isOwner) {
-      setError("Access denied. Only owners can view and manage debts.");
-      setDebts([]);
-      setLoading(false);
-      return;
-    }
-
-    fetchDebts();
+    void fetchDebts();
   }, [authLoading, roleLoading, roleIsError, roleError, isOwner]);
 
   const businessName = businessSettings?.business_name?.trim() || "Business";
@@ -232,7 +215,7 @@ export default function DebtsPage() {
       : d)));
   };
 
-  if (authLoading || roleLoading || subscriptionLoading || loading) {
+  if (authLoading || roleLoading || subscriptionLoading || (loading && isOwner)) {
     return (
       <div className={`flex min-h-screen items-start flex-col lg:flex-row ${dark ? "theme-dark" : "theme-light"}`}>
         <Sidebar />

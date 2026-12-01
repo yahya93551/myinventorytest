@@ -4,6 +4,7 @@ import { getServerTenantContext, requireRole, jsonError, jsonSuccess, requireAct
 import { FEATURE_CUSTOM_FIELDS } from "@/lib/featureFlags";
 
 const CUSTOM_FIELDS_TABLE_NAME = "custom_fields";
+type CustomFieldRecord = { tenant_id: string; field_name: string; display_name: string; is_system?: boolean };
 
 function getErrorMessage(error: unknown) {
   if (!error) {
@@ -15,11 +16,11 @@ function getErrorMessage(error: unknown) {
   }
 
   if (typeof error === "object" && error !== null) {
-    if ("message" in error && typeof (error as any).message === "string") {
-      return (error as any).message;
+    if ("message" in error && typeof error.message === "string") {
+      return error.message;
     }
-    if ("error" in error && typeof (error as any).error === "string") {
-      return (error as any).error;
+    if ("error" in error && typeof error.error === "string") {
+      return error.error;
     }
   }
 
@@ -328,7 +329,7 @@ export async function DELETE(req: Request) {
   const { id } = parseResult.data;
 
   // Verify field belongs to tenant and get full field info
-  let field: { tenant_id: string; field_name: string; display_name: string; is_system?: boolean } | null = null;
+  let field: CustomFieldRecord | null = null;
   let fieldError: unknown = null;
 
   try {
@@ -337,7 +338,7 @@ export async function DELETE(req: Request) {
       .select("tenant_id, field_name, display_name, is_system")
       .eq("id", id)
       .maybeSingle();
-    field = result.data as any;
+    field = result.data as CustomFieldRecord | null;
     fieldError = result.error;
   } catch (error) {
     fieldError = error;
@@ -351,7 +352,7 @@ export async function DELETE(req: Request) {
         .eq("id", id)
         .maybeSingle();
 
-      field = (fallback.data as any) ?? null;
+      field = (fallback.data as CustomFieldRecord | null) ?? null;
       fieldError = fallback.error;
       if (fieldError) {
         const tableError = handleCustomFieldsSchemaError(fieldError);

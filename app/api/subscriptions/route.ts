@@ -44,11 +44,12 @@ async function authorizeUser(authHeader: string | null | undefined): Promise<Own
 
   const user = userData.user;
 
-  let { data: membership, error: membershipError } = await supabaseAdmin
+  const { data: initialMembership, error: membershipError } = await supabaseAdmin
     .from("tenant_members")
     .select("tenant_id, role, active")
     .eq("user_id", user.id)
     .maybeSingle();
+  let membership = initialMembership;
 
   if (membershipError) {
     return { error: membershipError.message || "Failed to verify user role" };
@@ -82,7 +83,15 @@ async function authorizeUser(authHeader: string | null | undefined): Promise<Own
   return { user: userData.user, tenantId: membership.tenant_id };
 }
 
-function normalizeSubscription(subscription: any) {
+type SubscriptionRecord = {
+  status?: string | null;
+  active_until?: string | null;
+  monthly_fee?: number | null;
+  plan?: unknown;
+  [key: string]: unknown;
+};
+
+function normalizeSubscription(subscription: SubscriptionRecord | null) {
   if (!subscription) {
     return {
       status: "inactive",

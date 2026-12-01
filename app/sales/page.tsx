@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import Sidebar from "@/components/Sidebar";
-import { Sale, Product } from "../../types";
+import { Sale, SaleSchema, Product } from "../../types";
 import { apiGet, apiPost } from "@/lib/apiClient";
 import ReturnModal from "../inventory/components/ReturnModal";
 import { useRequireAuth } from "@/hooks/useRequireAuth";
@@ -67,16 +67,8 @@ export default function SalesPage() {
         if (searchQuery.trim()) params.set("q", searchQuery.trim());
         if (filterDate) params.set("date", filterDate);
 
-        const response = await apiGet<Sale[]>(`/api/sales?${params.toString()}`);
-
-        const mapped = (response.data || []).map((sale: any) => {
-          const normalized = mapSaleRecord(sale) as any;
-          return {
-            ...normalized,
-            productName: normalized.productName || normalized.product_name || "Unknown",
-            date: normalized.date || normalized.createdAt || normalized.created_at,
-          } as Sale;
-        });
+        const response = await apiGet<Record<string, unknown>[]>(`/api/sales?${params.toString()}`);
+        const mapped = (response.data || []).map((sale) => SaleSchema.parse(mapSaleRecord(sale)));
 
         setSales(mapped);
       } catch (err) {
@@ -105,26 +97,20 @@ export default function SalesPage() {
   }, [searchInput]);
 
   // ================= SAFE DATE =================
-  const getSaleDate = (sale: any): string | null => {
-    const dateValue = sale.date || sale.createdAt || sale.created_at;
+  const getSaleDate = (sale: Sale): string | null => sale.date || null;
 
-    if (!dateValue) return null;
-
-    return dateValue;
-  };
-
-  const getSaleProductId = (sale: any) => sale?.productId || sale?.product_id;
-  const getSaleProductName = (sale: any) => sale?.productName || sale?.product_name || "Unknown";
-  const getSaleCustomerName = (sale: any) => sale?.customerName || sale?.customer_name || "Customer not available";
-  const getSaleInvoiceNumber = (sale: any) => sale?.orderId || sale?.order_id || "No sale record";
-  const getSaleCreatedAt = (sale: any) => sale?.createdAt || sale?.created_at || sale?.date;
-  const getSignedSaleTotal = (sale: any) => {
-    const value = Number(sale?.total || 0);
-    return (sale?.type ?? "sale") === "return" ? -Math.abs(value) : Math.abs(value);
+  const getSaleProductId = (sale: Sale) => sale.productId;
+  const getSaleProductName = (sale: Sale) => sale.productName || "Unknown";
+  const getSaleCustomerName = (sale: Sale) => sale.customerName || "Customer not available";
+  const getSaleInvoiceNumber = (sale: Sale) => sale.orderId || sale.order_id || "No sale record";
+  const getSaleCreatedAt = (sale: Sale) => sale.createdAt || sale.date;
+  const getSignedSaleTotal = (sale: Sale) => {
+    const value = sale.total;
+    return (sale.type ?? "sale") === "return" ? -Math.abs(value) : Math.abs(value);
   };
 
   // ================= FORMAT DATE =================
-  const formatDate = (sale: any) => {
+  const formatDate = (sale: Sale) => {
     const dateValue = getSaleDate(sale);
 
     if (!dateValue) return "No date";
@@ -196,8 +182,6 @@ export default function SalesPage() {
     const totalValue = Number(sale.total || 0);
     const total = totalValue.toFixed(2);
     const unitPrice = quantity > 0 ? totalValue / quantity : 0;
-    const quantityLabel = getQuantityLabel(sale);
-
     const businessName = businessSettings?.business_name?.trim() || "Business";
     const businessAddress = businessSettings?.business_address?.trim() || "";
     const businessContact =
@@ -472,9 +456,9 @@ export default function SalesPage() {
             saveReturn={saveReturn}
             saleContext={returnSale}
             returnContext={{
-              invoiceNumber: getSaleInvoiceNumber(returnSale || {}),
-              customerName: getSaleCustomerName(returnSale || {}),
-              returnDate: getSaleCreatedAt(returnSale || {}) || new Date().toLocaleString(),
+              invoiceNumber: returnSale ? getSaleInvoiceNumber(returnSale) : "No sale record",
+              customerName: returnSale ? getSaleCustomerName(returnSale) : "Customer not available",
+              returnDate: returnSale ? getSaleCreatedAt(returnSale) : new Date().toLocaleString(),
             }}
           />
         )}

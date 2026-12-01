@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import Button from "./Button";
 import { X } from "lucide-react";
 import { countryOptions, isPhoneNumber, normalizePhoneNumber, splitPhoneNumber } from "@/lib/auth";
@@ -22,6 +22,7 @@ interface DebtModalProps {
 
 export default function DebtModal({ open, initial = {}, onClose, onSave }: DebtModalProps) {
   const [countryCode, setCountryCode] = useState("+252");
+  const [previousOpen, setPreviousOpen] = useState(open);
   const [form, setForm] = useState<DebtFormValues>({
     name: initial.name || "",
     phone: initial.phone || "",
@@ -30,7 +31,8 @@ export default function DebtModal({ open, initial = {}, onClose, onSave }: DebtM
     note: initial.note || "",
   });
 
-  useEffect(() => {
+  if (open !== previousOpen) {
+    setPreviousOpen(open);
     if (open) {
       const phoneParts = initial?.phone ? splitPhoneNumber(initial.phone) : { countryCode: "+252", phone: "" };
       setCountryCode(phoneParts.countryCode);
@@ -42,8 +44,7 @@ export default function DebtModal({ open, initial = {}, onClose, onSave }: DebtM
         note: initial?.note || "",
       });
     }
-    // only run on open change to avoid loops when parent recreates `initial` object
-  }, [open]);
+  }
 
   if (!open) return null;
 

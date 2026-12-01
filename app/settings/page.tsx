@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import Sidebar from "@/components/Sidebar";
 import { useTheme } from "@/lib/theme-context";
 import SalesRouteGuard from "@/components/SalesRouteGuard";
-import { useRequireAuth, logout } from "@/hooks/useRequireAuth";
+import { useRequireAuth } from "@/hooks/useRequireAuth";
 import { useSubscription } from "@/hooks/useSubscription";
 import { useBusinessSettings } from "@/hooks/useCustomFields";
 import { BusinessSettingsForm } from "@/components/BusinessSettingsForm";
@@ -22,6 +22,17 @@ import { FEATURE_CUSTOM_FIELDS } from "@/lib/featureFlags";
 import { SUBSCRIPTION_PLAN_USER_LIMITS } from "@/lib/subscriptionPlans";
 import { Shield, Lock, Monitor, User, Building2, ListChecks, Layers, PlusCircle, Settings2, ChevronRight, CreditCard, Users, CheckCircle, AlertCircle, Zap, Package, History, ChevronDown } from "lucide-react";
 
+const settingTabs = [
+  { id: "owner", label: "Owner Settings", icon: User },
+  { id: "subscription", label: "Subscription", icon: CreditCard },
+  { id: "activity", label: "Activity Log", icon: History },
+  { id: "business", label: "Business Type", icon: Building2 },
+  { id: "standardfields", label: "Standard Fields", icon: ListChecks },
+  { id: "customfields", label: "Custom Fields", icon: Layers },
+  { id: "system", label: "System Controls", icon: Settings2 },
+  { id: "subuser", label: "Create Sub-user", icon: PlusCircle },
+] as const;
+
 export default function SettingsPage() {
   const { user, loading } = useRequireAuth();
   const { dark } = useTheme();
@@ -35,7 +46,8 @@ export default function SettingsPage() {
   const [subUserLoading, setSubUserLoading] = useState(false);
   const [activeSection, setActiveSection] = useState<"owner" | "system" | "subuser" | "business" | "customfields" | "standardfields" | "subscription" | "activity">("owner");
   const { data: businessSettings } = useBusinessSettings();
-  const [businessType, setBusinessType] = useState<string>(businessSettings?.business_type || "custom");
+  const [businessTypeOverride, setBusinessTypeOverride] = useState<string | null>(null);
+  const businessType = businessTypeOverride ?? businessSettings?.business_type ?? "custom";
   const [quickActionsOpen, setQuickActionsOpen] = useState(false);
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
@@ -49,7 +61,8 @@ export default function SettingsPage() {
   const [sendPhoneOtpLoading, setSendPhoneOtpLoading] = useState(false);
   const [linkPhoneLoading, setLinkPhoneLoading] = useState(false);
   const [linkPhoneMessage, setLinkPhoneMessage] = useState<string>("");
-  const [linkedPhone, setLinkedPhone] = useState<string>(user?.phone || "");
+  const [linkedPhoneOverride, setLinkedPhoneOverride] = useState<string | null>(null);
+  const linkedPhone = linkedPhoneOverride ?? user?.phone ?? "";
   const [changeRoleModalOpen, setChangeRoleModalOpen] = useState(false);
   const [selectedUserForRoleChange, setSelectedUserForRoleChange] = useState<{ user_id: string; user_email: string; role: string } | null>(null);
   const [newRoleForChange, setNewRoleForChange] = useState<"accountant" | "sales">("sales");
@@ -64,6 +77,10 @@ export default function SettingsPage() {
   const subscriptionSectionRef = useRef<HTMLElement | null>(null);
   const router = useRouter();
   const { subscription, isActive: subscriptionActive, loading: subscriptionLoading } = useSubscription();
+  const visibleSubUserMessage = !subscriptionLoading && !subscriptionActive && tenantRole === "owner"
+    ? "Subscription required to manage sub-users."
+    : subUserMessage;
+  const visibleSubUsers = subscriptionActive ? subUsers : [];
 
   const showNotification = (message: string, type: "success" | "error" = "success") => {
     setToastMessage(message);
@@ -93,17 +110,6 @@ export default function SettingsPage() {
     },
   ];
 
-  const settingTabs = [
-    { id: "owner", label: "Owner Settings", icon: User },
-    { id: "subscription", label: "Subscription", icon: CreditCard },
-    { id: "activity", label: "Activity Log", icon: History },
-    { id: "business", label: "Business Type", icon: Building2 },
-    { id: "standardfields", label: "Standard Fields", icon: ListChecks },
-    { id: "customfields", label: "Custom Fields", icon: Layers },
-    { id: "system", label: "System Controls", icon: Settings2 },
-    { id: "subuser", label: "Create Sub-user", icon: PlusCircle },
-  ] as const;
-
   const handleSectionChange = (section: (typeof settingTabs)[number]["id"]) => {
     setActiveSection(section);
     const params = new URLSearchParams(window.location.search);
@@ -112,28 +118,14 @@ export default function SettingsPage() {
     router.replace(query ? `/settings?${query}` : "/settings", { scroll: false });
   };
 
-  const handleLogout = async () => {
-    try {
-      await logout();
-    } catch (error) {
-      console.error("Logout error:", error);
-    }
-    router.push("/login");
-  };
-
-  useEffect(() => {
-    if (businessSettings?.business_type) {
-      setBusinessType(businessSettings.business_type);
-    }
-  }, [businessSettings]);
-
   useEffect(() => {
     const tabFromUrl = new URLSearchParams(window.location.search).get("tab");
     if (!tabFromUrl) return;
 
     const matchingTab = settingTabs.find((tab) => tab.id === tabFromUrl);
     if (matchingTab) {
-      setActiveSection(matchingTab.id);
+      const timeoutId = window.setTimeout(() => setActiveSection(matchingTab.id), 0);
+      return () => window.clearTimeout(timeoutId);
     }
   }, []);
 
@@ -285,7 +277,7 @@ export default function SettingsPage() {
         return;
       }
 
-      setLinkedPhone(normalizedPhone);
+      setLinkedPhoneOverride(normalizedPhone);
       setLinkPhoneMessage(result.data?.message || "Phone linked successfully.");
       setPhoneOtpSent(false);
       setLinkPhoneOtp("");
@@ -334,12 +326,6 @@ const token = await getAccessToken();
   }, [loading, user]);
 
   useEffect(() => {
-    if (user?.phone) {
-      setLinkedPhone(user.phone);
-    }
-  }, [user?.phone]);
-
-  useEffect(() => {
     const loadSubUsers = async () => {
       if (tenantRole !== "owner") return;
 
@@ -348,8 +334,6 @@ const token = await getAccessToken();
 
       // If subscription is inactive, show helpful message instead of attempting fetch
       if (!subscriptionActive) {
-        setSubUsers([]);
-        setSubUserMessage("Subscription required to manage sub-users.");
         return;
       }
 
@@ -534,7 +518,7 @@ const token = await getAccessToken();
   }
 
   // Calculate team members count
-  const teamMembersCount = subUsers.length;
+  const teamMembersCount = visibleSubUsers.length;
 
   // Get subscription status display
   const subscriptionStatusDisplay = subscriptionActive ? "Active" : "Inactive";
@@ -1095,14 +1079,14 @@ CREATE TABLE IF NOT EXISTS tenant_members (
                             {subscription && (
                               <p className="text-xs text-theme-muted mt-1">
                                 Plan: <span className="capitalize font-medium text-theme-secondary">{subscription.plan || "basic"}</span>
-                                {" "} • Users: <span className="font-medium text-theme-secondary">{subUsers.length}/{SUBSCRIPTION_PLAN_USER_LIMITS[subscription.plan || "basic"] || "∞"}</span>
+                                {" "} • Users: <span className="font-medium text-theme-secondary">{teamMembersCount}/{SUBSCRIPTION_PLAN_USER_LIMITS[subscription.plan || "basic"] || "∞"}</span>
                               </p>
                             )}
                           </div>
                           {(() => {
                             const plan = subscription?.plan || "basic";
                             const userLimit = SUBSCRIPTION_PLAN_USER_LIMITS[plan];
-                            const canCreateMore = !userLimit || subUsers.length < userLimit;
+                            const canCreateMore = !userLimit || teamMembersCount < userLimit;
                             return (
                               <button
                                 onClick={() => setCreateMemberFormOpen(!createMemberFormOpen)}
@@ -1122,7 +1106,7 @@ CREATE TABLE IF NOT EXISTS tenant_members (
                         {(() => {
                           const plan = subscription?.plan || "basic";
                           const userLimit = SUBSCRIPTION_PLAN_USER_LIMITS[plan];
-                          const limitReached = userLimit && subUsers.length >= userLimit;
+                          const limitReached = userLimit && teamMembersCount >= userLimit;
                           return limitReached ? (
                             <div className="rounded-2xl border border-orange-500/30 bg-orange-500/10 p-4">
                               <div className="flex gap-3">
@@ -1183,16 +1167,16 @@ CREATE TABLE IF NOT EXISTS tenant_members (
                               disabled={subUserLoading || (() => {
                                 const plan = subscription?.plan || "basic";
                                 const userLimit = SUBSCRIPTION_PLAN_USER_LIMITS[plan];
-                                return Boolean(userLimit && subUsers.length >= userLimit);
+                                return Boolean(userLimit && teamMembersCount >= userLimit);
                               })()}
                               className="btn-primary mt-4"
                             >
                               {subUserLoading ? "Creating..." : "Create Member"}
                             </button>
 
-                            {subUserMessage && (
-                              <p className={`mt-4 text-sm ${subUserMessage.includes("successfully") ? "text-green-400" : "text-red-400"}`}>
-                                {subUserMessage}
+                            {visibleSubUserMessage && (
+                              <p className={`mt-4 text-sm ${visibleSubUserMessage.includes("successfully") ? "text-green-400" : "text-red-400"}`}>
+                                {visibleSubUserMessage}
                               </p>
                             )}
                           </>
@@ -1203,11 +1187,11 @@ CREATE TABLE IF NOT EXISTS tenant_members (
                       <div>
                         <h3 className="text-lg font-semibold text-theme-primary mb-4">Team Members</h3>
 
-                        {subUserLoading && !subUsers.length ? (
+                        {subUserLoading && !visibleSubUsers.length ? (
                           <div className="card-standard">
                             <p className="text-theme-secondary text-center py-8">Loading team members...</p>
                           </div>
-                        ) : subUsers.length === 0 ? (
+                        ) : visibleSubUsers.length === 0 ? (
                           <div className="card-standard">
                             <p className="text-theme-secondary text-center py-8">No team members yet. Create one above to get started.</p>
                           </div>
@@ -1226,7 +1210,7 @@ CREATE TABLE IF NOT EXISTS tenant_members (
                                   </tr>
                                 </thead>
                                 <tbody className="divide-y divide-theme">
-                                  {subUsers.map((member) => (
+                                  {visibleSubUsers.map((member) => (
                                     <tr key={member.user_id} className="hover:bg-theme-input/50 transition-colors">
                                       <td className="py-4 px-6 text-theme-primary font-medium">{member.user_email}</td>
                                       <td className="py-4 px-6">
@@ -1285,7 +1269,7 @@ CREATE TABLE IF NOT EXISTS tenant_members (
 
                             {/* Mobile Card View */}
                             <div className="md:hidden space-y-3">
-                              {subUsers.map((member) => (
+                              {visibleSubUsers.map((member) => (
                                 <div key={member.user_id} className="border border-theme rounded-lg p-4 hover:bg-theme-input/30 transition-colors">
                                   <div className="flex items-start justify-between gap-3 mb-3">
                                     <div className="flex-1 min-w-0">
@@ -1508,7 +1492,7 @@ CREATE TABLE IF NOT EXISTS tenant_members (
                     </div>
                   ) : (
                     <div className="card-standard">
-                      <BusinessSettingsForm onBusinessTypeChange={setBusinessType} />
+                      <BusinessSettingsForm onBusinessTypeChange={setBusinessTypeOverride} />
                     </div>
                   )}
                 </section>
@@ -1633,4 +1617,3 @@ CREATE TABLE IF NOT EXISTS tenant_members (
     </div>
   );
 }
-

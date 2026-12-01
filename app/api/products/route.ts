@@ -11,7 +11,7 @@ function parseMissingColumns(error: { message?: string } | null) {
   return match ? [match[1]] : [];
 }
 
-function stripMissingColumns<T extends Record<string, any>>(payload: T, missingColumns: string[]) {
+function stripMissingColumns<T extends Record<string, unknown>>(payload: T, missingColumns: string[]) {
   const cleaned = { ...payload };
   for (const column of missingColumns) {
     if (column in cleaned) {
@@ -172,7 +172,7 @@ export async function GET(req: Request) {
     });
   }
 
-  const productsWithAllocation = (data || []).map((product: any) =>
+  const productsWithAllocation = (data || []).map((product) =>
     mapProductRecord({
       ...product,
       allocated_quantity: allocationMap.get(product.id)?.baseQuantity ?? 0,
@@ -240,15 +240,15 @@ export async function POST(req: Request) {
 
       if (!cfError && Array.isArray(tenantCustomFields)) {
         const allowedCustomKeys = tenantCustomFields
-          .filter((f: any) => !f.is_system && f.is_visible)
-          .map((f: any) => f.field_name);
+          .filter((f) => !f.is_system && f.is_visible)
+          .map((f) => f.field_name);
 
-        sanitizedCustomData = Object.keys(sanitizedCustomData || {}).reduce((acc: any, k) => {
-          if (allowedCustomKeys.includes(k)) acc[k] = (sanitizedCustomData as any)[k];
+        sanitizedCustomData = Object.keys(sanitizedCustomData || {}).reduce((acc, k) => {
+          if (allowedCustomKeys.includes(k)) acc[k] = sanitizedCustomData[k];
           return acc;
         }, {} as Record<string, unknown>);
       }
-    } catch (e) {
+    } catch {
       // If anything goes wrong reading custom fields, fall back to submitted custom_data (non-destructive)
       sanitizedCustomData = custom_data || {};
     }
@@ -314,7 +314,7 @@ export async function POST(req: Request) {
 
     console.log("[POST /api/products] Inserting product:", productPayload);
 
-    let { data: insertedProduct, error: insertError } = await supabaseAdmin
+    const { data: insertedProduct, error: insertError } = await supabaseAdmin
       .from("products")
       .insert(productPayload)
       .select()

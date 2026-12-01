@@ -1,13 +1,6 @@
 import type { User } from "@supabase/supabase-js";
 import { NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
-import {
-  getSubscriptionMonthlyFeeForPlan,
-  getSubscriptionPlan,
-  getSubscriptionPlanLimits,
-  isSubscriptionPlan,
-  SubscriptionPlan,
-} from "@/lib/subscriptionPlans";
 
 export interface ApiResponse<T> {
   success: boolean;
@@ -232,7 +225,7 @@ export async function logAudit(
   entity: string,
   req: Request,
   entityId?: string,
-  details?: Record<string, any>
+  details?: Record<string, unknown>
 ) {
   try {
     const { logAuditTrail, extractIPAddress, extractUserAgent } = await import(

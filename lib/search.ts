@@ -3,6 +3,13 @@ import { supabaseAdmin } from "@/lib/supabaseAdmin";
 
 const ANALYTICS_PAGE_SIZE = 500;
 
+interface TrendingSale {
+  product_id: string;
+  quantity: number | string;
+  created_at: string;
+  id: string;
+}
+
 export interface SearchFilters {
   category?: string;
   minPrice?: number;
@@ -80,7 +87,7 @@ export async function getTrendingProducts(tenantId: string, days: number = 7, li
   while (true) {
     let query = supabaseAdmin
       .from("sales")
-      .select("product_id, quantity, created_at, id")
+      .select<"product_id, quantity, created_at, id", TrendingSale>("product_id, quantity, created_at, id")
       .eq("tenant_id", tenantId)
       .gte("created_at", startDate.toISOString())
       .order("created_at", { ascending: true })
@@ -98,13 +105,12 @@ export async function getTrendingProducts(tenantId: string, days: number = 7, li
 
     const rows = data || [];
     for (const sale of rows) {
-      const productId = (sale as any).product_id as string;
-      const quantity = Number((sale as any).quantity || 0);
-      totals.set(productId, (totals.get(productId) || 0) + quantity);
+      const quantity = Number(sale.quantity || 0);
+      totals.set(sale.product_id, (totals.get(sale.product_id) || 0) + quantity);
     }
 
     if (rows.length < ANALYTICS_PAGE_SIZE) break;
-    const last = rows[rows.length - 1] as any;
+    const last = rows[rows.length - 1];
     cursor = { created_at: last.created_at, id: last.id };
   }
 

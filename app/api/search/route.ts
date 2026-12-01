@@ -1,8 +1,7 @@
 // app/api/search/route.ts - Full-text search endpoint
 import { z } from "zod";
-import { searchProducts, getTrendingProducts } from "@/lib/search";
+import { searchProducts } from "@/lib/search";
 import { getServerTenantContext, jsonError, jsonSuccess } from "@/lib/api";
-import { getCachedCategories } from "@/lib/cache";
 
 const SearchQuerySchema = z.object({
   query: z.string().optional(),

@@ -7,7 +7,14 @@ vi.mock('@/lib/supabaseAdmin', () => ({
 
 import { getProductAnalytics, getSalesAnalytics, getTrendingProducts, resolveSalesAnalyticsDateRange } from './search';
 
-function buildQuery(rows: any[]) {
+type TrendingSale = {
+  product_id: string;
+  quantity: number;
+  created_at: string;
+  id: string;
+};
+
+function buildQuery(rows: TrendingSale[]) {
   const query = {
     select: vi.fn().mockReturnThis(),
     eq: vi.fn().mockReturnThis(),
@@ -16,10 +23,11 @@ function buildQuery(rows: any[]) {
     limit: vi.fn().mockReturnThis(),
     or: vi.fn().mockReturnThis(),
     gt: vi.fn().mockReturnThis(),
-    then: (resolve: (value: any) => any) => resolve({ data: rows, error: null }),
+    then: (resolve: (value: { data: TrendingSale[]; error: null }) => unknown) =>
+      resolve({ data: rows, error: null }),
   };
 
-  return query as any;
+  return query;
 }
 
 describe('search analytics', () => {
@@ -46,8 +54,8 @@ describe('search analytics', () => {
     const secondQuery = buildQuery(secondPage);
 
     vi.mocked(supabaseAdmin.from)
-      .mockReturnValueOnce(firstQuery)
-      .mockReturnValueOnce(secondQuery);
+      .mockReturnValueOnce(firstQuery as unknown as ReturnType<typeof supabaseAdmin.from>)
+      .mockReturnValueOnce(secondQuery as unknown as ReturnType<typeof supabaseAdmin.from>);
 
     const result = await getTrendingProducts('tenant-1', 30, 10);
 

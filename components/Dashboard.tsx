@@ -1,13 +1,51 @@
 ﻿//app/components/Dashboard.tsx
 "use client";
 import Link from "next/link";
-import { Bell, Package } from "lucide-react";
+import { useSyncExternalStore } from "react";
+import { Bell } from "lucide-react";
 import { LineChart, Line, ResponsiveContainer, XAxis, YAxis, Tooltip, CartesianGrid } from "recharts";
 import { useInventory } from "../hooks/useInventory";
 import { useBusinessSettings, useCustomFields } from "../hooks/useCustomFields";
 import { useSubscription } from "@/hooks/useSubscription";
 import StatsCards from "./StatsCards";
 import { getVisibleSystemFieldNames } from "@/lib/customFields";
+import { Sale } from "../types";
+
+type DashboardSale = Sale & {
+  created_at?: string;
+  product_name?: string;
+};
+
+let clockSnapshot = 0;
+const clockListeners = new Set<() => void>();
+let clockInterval: ReturnType<typeof setInterval> | null = null;
+
+function subscribeToClock(listener: () => void) {
+  clockListeners.add(listener);
+  if (clockInterval === null) {
+    clockSnapshot = Date.now();
+    clockInterval = setInterval(() => {
+      clockSnapshot = Date.now();
+      clockListeners.forEach((clockListener) => clockListener());
+    }, 60_000);
+  }
+
+  return () => {
+    clockListeners.delete(listener);
+    if (clockListeners.size === 0 && clockInterval !== null) {
+      clearInterval(clockInterval);
+      clockInterval = null;
+    }
+  };
+}
+
+function getClockSnapshot() {
+  return clockSnapshot;
+}
+
+function getServerClockSnapshot() {
+  return 0;
+}
 
 export default function Dashboard() {
   // 🔥 Directly use the live hook – always up‑to-date
@@ -15,6 +53,11 @@ export default function Dashboard() {
   const customFieldsQuery = useCustomFields();
   const businessSettingsQuery = useBusinessSettings();
   const { subscription, loading: subscriptionLoading } = useSubscription();
+  const nowTimestamp = useSyncExternalStore(
+    subscribeToClock,
+    getClockSnapshot,
+    getServerClockSnapshot
+  );
   const businessType = businessSettingsQuery.data?.business_type;
   const customFields = customFieldsQuery.data || [];
   const visibleSystemFieldNames = getVisibleSystemFieldNames(customFields);
@@ -23,15 +66,15 @@ export default function Dashboard() {
   const profitVisible = costPriceVisible && priceVisible;
 
   const activeUntilDate = subscription?.active_until ? new Date(subscription.active_until) : null;
-  const subscriptionRemainingDays = activeUntilDate
-    ? Math.max(0, Math.ceil((activeUntilDate.getTime() - Date.now()) / (1000 * 60 * 60 * 24)))
+  const subscriptionRemainingDays = activeUntilDate && nowTimestamp > 0
+    ? Math.max(0, Math.ceil((activeUntilDate.getTime() - nowTimestamp) / (1000 * 60 * 60 * 24)))
     : null;
   const subscriptionEndingSoon = !subscriptionLoading && subscription?.status === "active" && subscriptionRemainingDays !== null && subscriptionRemainingDays <= 10 && subscriptionRemainingDays >= 0;
   const subscriptionInactive = !subscriptionLoading
     && (subscription?.status === "inactive" || subscription?.status === "expired");
 
   // Helper: safely extract a valid Date object from a sale (handles both 'date' and 'created_at')
-  const getSaleDate = (sale: any): Date | null => {
+  const getSaleDate = (sale: DashboardSale): Date | null => {
     const raw = sale.date || sale.created_at;
     if (!raw) return null;
     const d = new Date(raw);
@@ -39,11 +82,10 @@ export default function Dashboard() {
   };
 
   // Helper: get display product name (handles both 'productName' and 'product_name')
-  const getProductName = (sale: any): string => {
+  const getProductName = (sale: DashboardSale): string => {
     return sale.productName || sale.product_name || "Unknown";
   };
 
-  const total = products.length;
   const totalCost = products.reduce((a, p) => a + (p.cost_price ?? 0) * p.stock, 0);
   const totalSellValue = products.reduce((a, p) => a + p.price * p.stock, 0);
   const totalProfit = Math.max(0, totalSellValue - totalCost);
@@ -55,10 +97,6 @@ export default function Dashboard() {
     const lastDate = getSaleDate(sales[0]);
     lastSaleDate = lastDate ? lastDate.toLocaleDateString() : "Invalid date";
   }
-
-  const topProducts = [...products]
-    .sort((a, b) => b.stock - a.stock)
-    .slice(0, 5);
 
   const formatShortNumber = (value: number) => {
     const abs = Math.abs(value);
@@ -91,7 +129,7 @@ export default function Dashboard() {
     .sort(([a], [b]) => new Date(a).getTime() - new Date(b).getTime())
     .map(([date, total]) => ({ date, total }));
 
-  const now = new Date();
+  const now = new Date(nowTimestamp);
   const salesOverview = sales.reduce(
     (summary, sale) => {
       const saleDate = getSaleDate(sale);

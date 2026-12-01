@@ -7,7 +7,7 @@ export interface AuditLogEntry {
   action: string; // 'CREATE', 'UPDATE', 'DELETE', 'LOGIN', 'LOGOUT'
   entity: string; // 'product', 'sale', 'user', 'settings'
   entityId?: string;
-  details?: Record<string, any>;
+  details?: Record<string, unknown>;
   ipAddress?: string;
   userAgent?: string;
   httpMethod?: string;
@@ -105,8 +105,8 @@ export async function logAuditTrail(
           .limit(1)
           .maybeSingle();
 
-        if (lastLogin && (lastLogin as any).created_at) {
-          const lastTime = new Date((lastLogin as any).created_at).getTime();
+        if (lastLogin && lastLogin.created_at) {
+          const lastTime = new Date(lastLogin.created_at).getTime();
           if (Date.now() - lastTime < 5 * 60 * 1000) {
             return true;
           }
@@ -252,7 +252,7 @@ export async function detectSuspiciousActivity(
 
   // Group by IP and user
   const grouped = (failedLogins || []).reduce(
-    (acc: Record<string, number>, log: any) => {
+    (acc: Record<string, number>, log: { ip_address: string | null; performed_by: string | null }) => {
       const key = `${log.ip_address}:${log.performed_by}`;
       acc[key] = (acc[key] || 0) + 1;
       return acc;
@@ -262,7 +262,7 @@ export async function detectSuspiciousActivity(
 
   // Return IPs with 5+ failed attempts
   return Object.entries(grouped)
-    .filter(([_, count]) => count >= 5)
+    .filter(([, count]) => count >= 5)
     .map(([key, count]) => {
       const [ip, user] = key.split(':');
       return { ip, user, failedAttempts: count };

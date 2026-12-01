@@ -3,27 +3,6 @@ import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { getServerTenantContext, requireRole, jsonError, jsonSuccess } from "@/lib/api";
 import { fallbackSystemFields } from "@/lib/customFields";
 
-function getErrorMessage(error: unknown) {
-  if (!error) return "";
-  if (error instanceof Error) return error.message;
-  if (typeof error === "object" && error !== null) {
-    if ("message" in error && typeof (error as any).message === "string") {
-      return (error as any).message;
-    }
-    if ("error" in error && typeof (error as any).error === "string") {
-      return (error as any).error;
-    }
-  }
-  return String(error);
-}
-
-function isMissingCustomFieldsTable(error: unknown) {
-  const message = getErrorMessage(error).toLowerCase();
-  return message.includes("could not find the table 'public.custom_fields'") ||
-    message.includes("relation \"custom_fields\" does not exist") ||
-    message.includes("custom_fields") && message.includes("does not exist");
-}
-
 export async function GET(req: Request) {
   const tenantContext = await getServerTenantContext(req);
   if ("error" in tenantContext) {
@@ -49,7 +28,7 @@ export async function GET(req: Request) {
     }
 
     return jsonSuccess(data, 200);
-  } catch (err) {
+  } catch {
     return jsonSuccess(fallbackSystemFields.map((f) => ({ ...f, tenant_id: tenantContext.tenantId })), 200);
   }
 }
@@ -130,4 +109,3 @@ export async function PATCH(req: Request) {
 
   return jsonSuccess(data);
 }
-

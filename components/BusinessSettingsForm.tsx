@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiGet, apiPost } from "@/lib/apiClient";
 import { BusinessSettings } from "@/types";
@@ -35,7 +35,9 @@ export function BusinessSettingsForm({ onBusinessTypeChange }: BusinessSettingsF
     },
   });
 
-  useEffect(() => {
+  const [previousSettings, setPreviousSettings] = useState(settings);
+  if (settings !== previousSettings) {
+    setPreviousSettings(settings);
     if (settings) {
       setSelectedType(settings.business_type);
       setDescription(settings.description || "");
@@ -46,7 +48,7 @@ export function BusinessSettingsForm({ onBusinessTypeChange }: BusinessSettingsF
       setBusinessContactEmail(settings.business_contact_email || "");
       setBusinessWebsite(settings.business_website || "");
     }
-  }, [settings]);
+  }
 
   const queryClient = useQueryClient();
 

@@ -23,7 +23,6 @@ const queryClient = new QueryClient({
 function SessionTracker() {
   useEffect(() => {
     let active = true;
-    let subscription: any;
 
     const registerSession = async () => {
       try {
@@ -58,7 +57,7 @@ function SessionTracker() {
       }
     });
 
-    subscription = data?.subscription;
+    const subscription = data.subscription;
 
     return () => {
       active = false;

@@ -10,8 +10,10 @@ Usage:
 This script is safe: it does not write to the database. It only reports which products would be changed and the values that would be added.
 */
 
-require('dotenv').config();
-const { createClient } = require('@supabase/supabase-js');
+(async () => {
+  const dotenv = await import('dotenv');
+  dotenv.default.config();
+  const { createClient } = await import('@supabase/supabase-js');
 
 const SUPABASE_URL = process.env.SUPABASE_URL;
 const SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -108,4 +110,5 @@ async function dryrunForTenant(tenantId) {
     console.error('Dry-run failed:', err.message || err);
     process.exit(2);
   }
+})();
 })();

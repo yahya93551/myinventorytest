@@ -5,7 +5,7 @@ import { Product } from "../../types";
 import { X } from "lucide-react";
 import { useBusinessSettings } from "@/hooks/useCustomFields";
 import { useTenantRole } from "@/hooks/useTenantRole";
-import { countryOptions, normalizePhoneNumber, isPhoneNumber, splitPhoneNumber } from "@/lib/auth";
+import { countryOptions, normalizePhoneNumber, isPhoneNumber } from "@/lib/auth";
 import { generateReceiptHtml, printReceiptHtml } from "@/lib/receipt";
 
 type BulkSaleLine = {
@@ -46,7 +46,7 @@ export default function BulkSellModal({
   const [step, setStep] = useState<"products" | "summary" | "checkout">("products");
   const [isProcessing, setIsProcessing] = useState(false);
   const [printAfterSale, setPrintAfterSale] = useState(false);
-  const [orderId, setOrderId] = useState("");
+  const [orderId] = useState(() => `INV-${Date.now()}`);
   const [customerName, setCustomerName] = useState("");
   const [unitModes, setUnitModes] = useState<Record<string, "base" | "converted">>({});
   const [customerAddress, setCustomerAddress] = useState("");
@@ -66,31 +66,8 @@ export default function BulkSellModal({
     : Number(product.stock || 0) * conversionRate + Number(product.stock_remainder || 0), [useAllocatedQuantity]);
 
   useEffect(() => {
-    if (!isOpen) {
-      setQuantities({});
-      setError(null);
-      setStep("products");
-      setIsProcessing(false);
-      setPrintAfterSale(false);
-      setCustomerName("");
-      setCustomerAddress("");
-      setCustomerPhone("");
-      setCountryCode("+252");
-      setIsPaidSale(true);
-      setOrderId("");
-      setUnitModes({});
-    } else if (typeof window !== "undefined") {
-      setOrderId(`INV-${Date.now()}`);
-    }
-  }, [isOpen]);
-
-  useEffect(() => {
-    setLocalSearch("");
-  }, [isOpen]);
-
-  useEffect(() => {
-    const t = setTimeout(() => setSearchQuery(localSearch), 300);
-    return () => clearTimeout(t);
+    const timeout = setTimeout(() => setSearchQuery(localSearch), 300);
+    return () => clearTimeout(timeout);
   }, [localSearch]);
 
   const availableProducts = useMemo(() => {

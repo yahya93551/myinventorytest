@@ -39,6 +39,7 @@ const countryOptions = [
 
 export default function LoginPage() {
   const [mode, setMode] = useState<"login" | "signup" | "forgot-password">("login");
+  const [previousMode, setPreviousMode] = useState(mode);
   const [signupMethod, setSignupMethod] = useState<"email" | "phone">("email");
   const [identifier, setIdentifier] = useState("");
   const [countryCode, setCountryCode] = useState("+1");
@@ -70,7 +71,7 @@ export default function LoginPage() {
           return;
         }
         router.replace(getPostLoginPath());
-      } catch (err) {
+      } catch {
         // Stay on login page on error
       }
     };
@@ -110,7 +111,8 @@ export default function LoginPage() {
     else router.push(destination);
   };
 
-  useEffect(() => {
+  if (mode !== previousMode) {
+    setPreviousMode(mode);
     if (mode !== "signup") {
       setSignupMethod("email");
       setOtpSent(false);
@@ -120,7 +122,7 @@ export default function LoginPage() {
       setCountryDropdownOpen(false);
       setCountryQuery("");
     }
-  }, [mode]);
+  }
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {

@@ -11,7 +11,7 @@ export default function SupportPage() {
       <SalesRouteGuard />
       <div className="max-w-4xl mx-auto px-4 py-12">
         <h1 className="text-4xl font-bold mb-2 text-theme-primary">Support Center</h1>
-        <p className="text-theme-secondary mb-12">We're here to help. Get in touch with us.</p>
+        <p className="text-theme-secondary mb-12">We&apos;re here to help. Get in touch with us.</p>
 
         <div className="grid gap-8 md:grid-cols-2 mb-12">
           {/* Email Support */}
@@ -111,7 +111,7 @@ export default function SupportPage() {
                 <span className="group-open:rotate-180 transition">▼</span>
               </summary>
               <p className="text-theme-secondary mt-4 ml-0">
-                Go to <strong>Settings → Team Members</strong> and click "Invite New Member". You can assign
+                Go to <strong>Settings → Team Members</strong> and click &quot;Invite New Member&quot;. You can assign
                 different roles: Owner, Accountant, or Sales.
               </p>
             </details>
@@ -157,7 +157,7 @@ export default function SupportPage() {
 
         {/* Contact Section */}
         <section className="mt-16 p-8 bg-cyan-50 border-2 border-cyan-300 rounded-xl">
-          <h2 className="text-2xl font-bold text-cyan-900 mb-4">Didn't find what you're looking for?</h2>
+          <h2 className="text-2xl font-bold text-cyan-900 mb-4">Didn&apos;t find what you&apos;re looking for?</h2>
           <p className="text-cyan-800 mb-6">
             Our support team is ready to help with any questions or issues you may have.
           </p>

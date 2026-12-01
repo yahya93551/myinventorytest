@@ -6,13 +6,17 @@ import { NextRequest, NextResponse } from 'next/server';
 
 function isUserSessionsMissingError(error: unknown) {
   if (!error || typeof error !== 'object') return false;
-  const message = (error as any).message;
+  const message = 'message' in error ? error.message : undefined;
   return typeof message === 'string' && message.includes("Could not find the table 'public.user_sessions'");
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null;
 }
 
 export async function GET(req: NextRequest) {
   try {
-    const tenantContext = await getServerTenantContext(req as any);
+    const tenantContext = await getServerTenantContext(req);
     if ('error' in tenantContext) {
       return jsonError(tenantContext.error, tenantContext.status);
     }
@@ -41,13 +45,16 @@ export async function GET(req: NextRequest) {
 
 export async function POST(req: NextRequest) {
   try {
-    const tenantContext = await getServerTenantContext(req as any);
+    const tenantContext = await getServerTenantContext(req);
     if ('error' in tenantContext) {
       return jsonError(tenantContext.error, tenantContext.status);
     }
 
-    const payload = await req.json().catch(() => ({}));
-    const sessionId = typeof payload.session_id === 'string' ? payload.session_id.trim() : '';
+    const payload: unknown = await req.json().catch(() => ({}));
+    if (payload === null) {
+      throw new TypeError('Session payload cannot be null');
+    }
+    const sessionId = isRecord(payload) && typeof payload.session_id === 'string' ? payload.session_id.trim() : '';
 
     if (!sessionId) {
       return jsonError('Session ID is required to register a session', 400);
@@ -58,7 +65,7 @@ export async function POST(req: NextRequest) {
     let expiresAtDate = new Date(Date.now() + 24 * 60 * 60 * 1000);
     // Use a small buffer for last_activity to avoid DB clock precision races
     const lastActivityDate = new Date(Date.now() + 1000);
-    if (typeof payload.expires_at === 'string' && payload.expires_at) {
+    if (isRecord(payload) && typeof payload.expires_at === 'string' && payload.expires_at) {
       const parsed = new Date(payload.expires_at);
       if (!Number.isNaN(parsed.getTime())) {
         // Ensure expires_at is not earlier than now. If it is, extend by 24h.
@@ -99,8 +106,8 @@ export async function POST(req: NextRequest) {
     if (error) {
       // If the table is missing, or the DB constraint about session dates fires,
       // treat session tracking as unavailable so the app continues to function.
-      const msg = (error as any)?.message || '';
-      const code = (error as any)?.code || '';
+      const msg = error.message || '';
+      const code = error.code || '';
       if (isUserSessionsMissingError(error) || code === '23514' || msg.includes('check_session_dates') || msg.includes('violates check constraint')) {
         console.warn('[SESSION] user_sessions table missing or invalid session dates; skipping registration.', error);
         return jsonError('Session tracking is unavailable', 503);
@@ -134,7 +141,7 @@ export async function POST(req: NextRequest) {
 
 export async function DELETE(req: NextRequest) {
   try {
-    const tenantContext = await getServerTenantContext(req as any);
+    const tenantContext = await getServerTenantContext(req);
     if ('error' in tenantContext) {
       return jsonError(tenantContext.error, tenantContext.status);
     }
@@ -176,6 +183,6 @@ export async function DELETE(req: NextRequest) {
   }
 }
 
-export async function OPTIONS(req: NextRequest) {
+export async function OPTIONS() {
   return new NextResponse(null, { status: 204 });
 }

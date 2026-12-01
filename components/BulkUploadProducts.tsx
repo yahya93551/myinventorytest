@@ -11,7 +11,7 @@ interface BulkUploadProduct {
   cost_price?: number;
   price?: number;
   stock?: number;
-  custom_data?: Record<string, any>;
+  custom_data?: Record<string, unknown>;
 }
 
 interface UploadResult {
@@ -33,6 +33,22 @@ export default function BulkUploadProducts() {
   const [showPreview, setShowPreview] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
+  const isRecord = (value: unknown): value is Record<string, unknown> =>
+    typeof value === "object" && value !== null && !Array.isArray(value);
+
+  const isBulkUploadProduct = (value: unknown): value is BulkUploadProduct => {
+    if (!isRecord(value)) return false;
+
+    return (
+      typeof value.name === "string" &&
+      typeof value.category === "string" &&
+      (value.cost_price === undefined || typeof value.cost_price === "number") &&
+      (value.price === undefined || typeof value.price === "number") &&
+      (value.stock === undefined || typeof value.stock === "number") &&
+      (value.custom_data === undefined || isRecord(value.custom_data))
+    );
+  };
+
   const handleDragOver = (e: React.DragEvent) => {
     e.preventDefault();
     setIsDragging(true);
@@ -45,14 +61,18 @@ export default function BulkUploadProducts() {
 
   const parseJsonFile = (content: string): BulkUploadProduct[] => {
     try {
-      const parsed = JSON.parse(content);
-      if (Array.isArray(parsed)) {
-        return parsed;
-      } else if (parsed.products && Array.isArray(parsed.products)) {
-        return parsed.products;
-      } else {
+      const parsed: unknown = JSON.parse(content);
+      const products = Array.isArray(parsed)
+        ? parsed
+        : isRecord(parsed) && Array.isArray(parsed.products)
+          ? parsed.products
+          : null;
+
+      if (!products || !products.every(isBulkUploadProduct)) {
         throw new Error("JSON must be an array of products or have a 'products' array");
       }
+
+      return products;
     } catch (err) {
       throw new Error(`Invalid JSON: ${err instanceof Error ? err.message : "Unknown error"}`);
     }

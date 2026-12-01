@@ -1,6 +1,8 @@
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { getServerTenantContext, jsonError, jsonSuccess } from "@/lib/api";
 
+type ActivityRow = Record<string, unknown> & { performed_by?: string | null };
+
 export async function GET(req: Request) {
   const tenantContext = await getServerTenantContext(req);
   if ("error" in tenantContext) {
@@ -49,7 +51,7 @@ export async function GET(req: Request) {
           .eq('tenant_id', tenantContext.tenantId);
 
         if (!membersError && membersByEmail && membersByEmail.length > 0) {
-          const ids = membersByEmail.map((m: any) => m.user_id);
+          const ids = membersByEmail.map((member) => member.user_id);
           query = query.in('performed_by', ids);
         } else {
           // No matching user email for this tenant -> return empty result
@@ -68,9 +70,9 @@ export async function GET(req: Request) {
     }
 
     // Enhance the response with performer email addresses when available
-    const rows = data ?? [];
-    const performerIds = Array.from(new Set(rows.map((r: any) => r.performed_by).filter(Boolean)));
-    let emailMap: Record<string, string> = {};
+    const rows: ActivityRow[] = data ?? [];
+    const performerIds = Array.from(new Set(rows.map((row) => row.performed_by).filter((id): id is string => typeof id === "string" && id.length > 0)));
+    const emailMap: Record<string, string> = {};
     if (performerIds.length > 0) {
       const { data: members, error: membersError } = await supabaseAdmin
         .from('tenant_members')
@@ -84,7 +86,7 @@ export async function GET(req: Request) {
       }
     }
 
-    const enrichedData = rows.map((r: any) => ({
+    const enrichedData = rows.map((r) => ({
       ...r,
       performed_by_email: r.performed_by ? emailMap[r.performed_by] || null : null,
     }));

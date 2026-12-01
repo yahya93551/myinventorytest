@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { apiGet, apiPost } from '@/lib/apiClient';
 import Button from '@/components/Button';
 import Card from '@/components/Card';
@@ -19,13 +19,11 @@ export function AdminSubscriptionManager() {
   const [error, setError] = useState<string | null>(null);
   const [actionInProgress, setActionInProgress] = useState<string | null>(null);
 
-  const fetchPendingRequests = async () => {
+  const fetchPendingRequests = useCallback(async () => {
     try {
-      setLoading(true);
-      setError(null);
-
       const result = await apiGet<PendingRequest[]>('/api/subscriptions/pending');
       setPendingRequests(result.data || []);
+      setError(null);
     } catch (err) {
       const errorMessage = err instanceof Error ? err.message : 'Failed to fetch pending requests';
       setError(errorMessage);
@@ -33,11 +31,38 @@ export function AdminSubscriptionManager() {
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
-    fetchPendingRequests();
+    let active = true;
+    const loadPendingRequests = async () => {
+      try {
+        const result = await apiGet<PendingRequest[]>('/api/subscriptions/pending');
+        if (!active) return;
+        setPendingRequests(result.data || []);
+        setError(null);
+      } catch (err) {
+        if (active) {
+          const errorMessage = err instanceof Error ? err.message : 'Failed to fetch pending requests';
+          setError(errorMessage);
+          setPendingRequests([]);
+        }
+      } finally {
+        if (active) setLoading(false);
+      }
+    };
+
+    void loadPendingRequests();
+    return () => {
+      active = false;
+    };
   }, []);
+
+  const refreshPendingRequests = async () => {
+    setLoading(true);
+    setError(null);
+    await fetchPendingRequests();
+  };
 
   const handleApprove = async (subscriptionId: string) => {
     setActionInProgress(subscriptionId);
@@ -48,7 +73,7 @@ export function AdminSubscriptionManager() {
       });
 
       alert('Subscription approved successfully');
-      await fetchPendingRequests();
+      await refreshPendingRequests();
     } catch (err) {
       alert(err instanceof Error ? err.message : 'Error approving subscription');
     } finally {
@@ -68,7 +93,7 @@ export function AdminSubscriptionManager() {
       });
 
       alert('Subscription rejected');
-      await fetchPendingRequests();
+      await refreshPendingRequests();
     } catch (err) {
       alert(err instanceof Error ? err.message : 'Error rejecting subscription');
     } finally {

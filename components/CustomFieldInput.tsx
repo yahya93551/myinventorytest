@@ -2,10 +2,12 @@
 
 import { CustomField } from "@/types";
 
+type CustomFieldValue = string | number | boolean | null | undefined;
+
 interface CustomFieldInputProps {
   field: CustomField;
-  value?: any;
-  onChange: (value: any) => void;
+  value?: CustomFieldValue;
+  onChange: (value: CustomFieldValue) => void;
   disabled?: boolean;
 }
 
@@ -17,6 +19,7 @@ export function CustomFieldInput({
 }: CustomFieldInputProps) {
   const baseClassName =
     "w-full bg-theme-input border border-theme rounded-2xl px-4 py-3 text-theme-primary placeholder:text-theme-secondary focus:outline-none focus:border-cyan-400 focus:ring-2 focus:ring-cyan-400/20 disabled:opacity-50 disabled:cursor-not-allowed";
+  const inputValue = typeof value === "string" || typeof value === "number" ? value : "";
 
   const label = (
     <label className="block text-sm font-semibold text-theme-primary mb-2">
@@ -37,7 +40,7 @@ export function CustomFieldInput({
           {label}
           <input
             type="text"
-            value={value || ""}
+            value={inputValue}
             onChange={(e) => onChange(e.target.value || null)}
             placeholder={field.default_value || ""}
             disabled={disabled}
@@ -52,7 +55,7 @@ export function CustomFieldInput({
         <div>
           {label}
           <textarea
-            value={value || ""}
+            value={inputValue}
             onChange={(e) => onChange(e.target.value || null)}
             placeholder={field.default_value || ""}
             disabled={disabled}
@@ -68,7 +71,7 @@ export function CustomFieldInput({
           {label}
           <input
             type="number"
-            value={value ?? ""}
+            value={inputValue}
             onChange={(e) => onChange(e.target.value ? parseFloat(e.target.value) : null)}
             placeholder={field.default_value || ""}
             disabled={disabled}
@@ -87,7 +90,7 @@ export function CustomFieldInput({
             <input
               type="number"
               step="0.01"
-              value={value ?? ""}
+              value={inputValue}
               onChange={(e) => onChange(e.target.value ? parseFloat(e.target.value) : null)}
               placeholder={field.default_value || "0.00"}
               disabled={disabled}
@@ -104,7 +107,7 @@ export function CustomFieldInput({
           {label}
           <input
             type="date"
-            value={value ? value.split("T")[0] : ""}
+            value={typeof value === "string" ? value.split("T")[0] : ""}
             onChange={(e) => onChange(e.target.value ? new Date(e.target.value).toISOString() : null)}
             disabled={disabled}
             required={field.is_required}
@@ -118,7 +121,7 @@ export function CustomFieldInput({
         <div>
           {label}
           <select
-            value={value || ""}
+            value={inputValue}
             onChange={(e) => onChange(e.target.value || null)}
             disabled={disabled}
             required={field.is_required}
@@ -140,7 +143,7 @@ export function CustomFieldInput({
           <input
             type="checkbox"
             id={field.id}
-            checked={value || false}
+            checked={Boolean(value)}
             onChange={(e) => onChange(e.target.checked)}
             disabled={disabled}
             className="w-4 h-4 rounded border border-theme bg-theme-input text-cyan-400 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
@@ -158,7 +161,7 @@ export function CustomFieldInput({
           {label}
           <input
             type="text"
-            value={value || ""}
+            value={inputValue}
             onChange={(e) => onChange(e.target.value || null)}
             disabled={disabled}
             required={field.is_required}
@@ -169,20 +172,26 @@ export function CustomFieldInput({
   }
 }
 
-export function renderCustomFieldValue(field: CustomField, value: any): string {
+export function renderCustomFieldValue(field: CustomField, value: unknown): string {
   if (value === undefined || value === null) {
     return "—";
   }
 
   switch (field.field_type) {
     case "currency":
-      return `$${parseFloat(value).toFixed(2)}`;
+      return `$${Number.parseFloat(String(value)).toFixed(2)}`;
     case "checkbox":
       return value ? "Yes" : "No";
     case "date":
-      return new Date(value).toLocaleDateString();
+      return new Date(
+        typeof value === "string" || typeof value === "number"
+          ? value
+          : value === true
+            ? 1
+            : 0
+      ).toLocaleDateString();
     case "number":
-      return parseFloat(value).toString();
+      return Number.parseFloat(String(value)).toString();
     case "select":
     case "text":
     case "textarea":

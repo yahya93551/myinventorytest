@@ -86,7 +86,7 @@ export async function POST(req: Request) {
       
       // If batch fails, try one-by-one with fallback
       console.warn("[POST /api/bulk/upload] Attempting fallback: insert one by one");
-      const results: Array<Record<string, any>> = [];
+      const results: Array<Record<string, unknown>> = [];
       const errors: Array<{ index: number; name: string; error: string }> = [];
 
       for (let i = 0; i < productPayloads.length; i++) {

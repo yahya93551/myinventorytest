@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useSyncExternalStore } from 'react';
 import { useSubscription } from '@/hooks/useSubscription';
 import { apiGet, apiPost } from '@/lib/apiClient';
 import {
@@ -37,6 +37,37 @@ const PLAN_DETAILS: Record<SubscriptionPlan, { label: string; products: string; 
     description: 'Designed for high-growth businesses that need full access and scale.',
   },
 };
+
+let clockSnapshot = 0;
+const clockListeners = new Set<() => void>();
+let clockInterval: ReturnType<typeof setInterval> | null = null;
+
+function subscribeToClock(listener: () => void) {
+  clockListeners.add(listener);
+  if (clockInterval === null) {
+    clockSnapshot = Date.now();
+    clockInterval = setInterval(() => {
+      clockSnapshot = Date.now();
+      clockListeners.forEach((clockListener) => clockListener());
+    }, 60_000);
+  }
+
+  return () => {
+    clockListeners.delete(listener);
+    if (clockListeners.size === 0 && clockInterval !== null) {
+      clearInterval(clockInterval);
+      clockInterval = null;
+    }
+  };
+}
+
+function getClockSnapshot() {
+  return clockSnapshot;
+}
+
+function getServerClockSnapshot() {
+  return 0;
+}
 
 function getPaymentOutcomeMessage(status: string, providerState: string | null) {
   const state = providerState?.trim().toLowerCase();
@@ -81,6 +112,11 @@ function getPaymentOutcomeMessage(status: string, providerState: string | null) 
 
 export function SubscriptionStatus({ onRequestClick }: SubscriptionStatusProps) {
   const { subscription, loading, error, isActive, refetch } = useSubscription();
+  const nowTimestamp = useSyncExternalStore(
+    subscribeToClock,
+    getClockSnapshot,
+    getServerClockSnapshot
+  );
   const [requesting, setRequesting] = useState(false);
   const [accountNo, setAccountNo] = useState('252');
   const [paymentLoading, setPaymentLoading] = useState(true);
@@ -102,14 +138,16 @@ export function SubscriptionStatus({ onRequestClick }: SubscriptionStatusProps) 
   } | null>(null);
   const [requestMessage, setRequestMessage] = useState('');
   const [selectedPlan, setSelectedPlan] = useState<SubscriptionPlan>(() => getSubscriptionPlan(subscription ?? null));
+  const [previousSubscription, setPreviousSubscription] = useState(subscription);
   const [selectedDurationMonths, setSelectedDurationMonths] = useState<number>(1);
   const [showUpgradeForm, setShowUpgradeForm] = useState(false);
 
-  useEffect(() => {
+  if (subscription !== previousSubscription) {
+    setPreviousSubscription(subscription);
     if (subscription?.plan && isSubscriptionPlan(subscription.plan)) {
       setSelectedPlan(subscription.plan);
     }
-  }, [subscription]);
+  }
 
   useEffect(() => {
     let active = true;
@@ -156,8 +194,8 @@ export function SubscriptionStatus({ onRequestClick }: SubscriptionStatusProps) 
   const selectedDurationTotal = getSubscriptionDurationPrice(selectedPlan, selectedDurationMonths);
 
   const activeUntilDate = subscription?.active_until ? new Date(subscription.active_until) : null;
-  const remainingDays = activeUntilDate
-    ? Math.max(0, Math.ceil((activeUntilDate.getTime() - Date.now()) / (1000 * 60 * 60 * 24)))
+  const remainingDays = activeUntilDate && nowTimestamp > 0
+    ? Math.max(0, Math.ceil((activeUntilDate.getTime() - nowTimestamp) / (1000 * 60 * 60 * 24)))
     : null;
   const isFreeTrial = subscription?.status === 'active' && remainingDays !== null && remainingDays > 0 && remainingDays <= 14;
   const handleRequest = async () => {

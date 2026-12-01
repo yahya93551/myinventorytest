@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import SalesRouteGuard from '@/components/SalesRouteGuard';
 import { FormEvent, useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -161,7 +162,7 @@ export default function MFASettingsPage() {
       {qrCodeUrl ? (
         <div className="rounded-lg border border-slate-200 p-4">
           <h2 className="text-lg font-semibold">Scan this QR code</h2>
-          <img src={qrCodeUrl} alt="MFA QR Code" className="mt-4 h-48 w-48" />
+          <Image src={qrCodeUrl} alt="MFA QR Code" width={192} height={192} unoptimized className="mt-4 h-48 w-48" />
           <p className="mt-3 text-sm text-slate-600">Use your authenticator app to scan the QR code and generate a verification code.</p>
         </div>
       ) : null}

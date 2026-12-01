@@ -13,7 +13,6 @@ export default function Card({
   hover = false,
   interactive = false,
   className = "",
-  compact = false,
   size = "md",
   children,
   ...props
