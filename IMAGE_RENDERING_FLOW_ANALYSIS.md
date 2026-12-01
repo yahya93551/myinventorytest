@@ -49,7 +49,7 @@ if (imageFile) {
       .getPublicUrl(filePath);
     
     // 4. Store the URL
-    imageUrl = urlData.publicUrl;  // Example: https://vnbwdjwcporkjwzlblzm.supabase.co/storage/v1/object/public/product-images/products/1779456789_image.jpg
+    imageUrl = urlData.publicUrl;  // Example: https://your-project.supabase.co/storage/v1/object/public/product-images/products/1779456789_image.jpg
   } catch (err) {
     // Handle error gracefully
   }
@@ -154,7 +154,7 @@ export async function GET(req: Request) {
   "price": 99.99,
   "cost_price": 50.00,
   "stock": 25,
-  "image_url": "https://vnbwdjwcporkjwzlblzm.supabase.co/storage/v1/object/public/product-images/products/1779456789_image.jpg",
+  "image_url": "https://your-project.supabase.co/storage/v1/object/public/product-images/products/1779456789_image.jpg",
   "custom_data": {}
 }
 ```
