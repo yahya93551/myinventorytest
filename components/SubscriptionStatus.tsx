@@ -354,8 +354,10 @@ export function SubscriptionStatus({ onRequestClick }: SubscriptionStatusProps) 
           )}
         </div>
 
-        <section className="mt-4 rounded-2xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-700" aria-label="Subscription cancellation and refunds">
-          <h4 className="font-semibold text-slate-900">Prepaid subscription, cancellation &amp; refunds</h4>
+        <details className="mt-4 rounded-2xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-700">
+          <summary className="cursor-pointer font-semibold text-slate-900">
+            Prepaid subscription, cancellation &amp; refunds
+          </summary>
           <ul className="mt-2 list-disc space-y-1 pl-5">
             <li>Each payment covers the fixed duration you select and does not automatically renew. Renew manually if you want to continue.</li>
             <li>You may request cancellation at any time. Cancellation does not end an already-paid term; access normally remains until it expires unless the account is legitimately suspended. There are no recurring charges to cancel.</li>
@@ -364,19 +366,7 @@ export function SubscriptionStatus({ onRequestClick }: SubscriptionStatusProps) 
           <a href="/support" className="mt-3 inline-block font-semibold text-cyan-700 underline">
             Contact support to request cancellation or discuss a refund
           </a>
-        </section>
-
-        <section className="mt-4 rounded-2xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-700" aria-label="Subscription cancellation and refunds">
-          <h4 className="font-semibold text-slate-900">Prepaid subscription, cancellation &amp; refunds</h4>
-          <ul className="mt-2 list-disc space-y-1 pl-5">
-            <li>Each payment covers the fixed duration you select and does not automatically renew. Renew manually if you want to continue.</li>
-            <li>You may request cancellation at any time. Cancellation does not end an already-paid term; access normally remains until it expires unless the account is legitimately suspended. There are no recurring charges to cancel.</li>
-            <li>Refund requests are reviewed individually and are not guaranteed. Duplicate payments, payment errors, and verified billing issues may be reviewed for correction or refund.</li>
-          </ul>
-          <a href="/support" className="mt-3 inline-block font-semibold text-cyan-700 underline">
-            Contact support to request cancellation or discuss a refund
-          </a>
-        </section>
+        </details>
 
         {(!isActive || showUpgradeForm) && subscription?.status !== 'pending' && (
           <>
