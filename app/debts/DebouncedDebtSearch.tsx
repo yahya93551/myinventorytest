@@ -5,10 +5,12 @@ import { Search } from "lucide-react";
 
 export default function DebouncedDebtSearch({ value, onChange }: { value: string; onChange: (v: string) => void }) {
   const [local, setLocal] = useState(value || "");
+  const [previousValue, setPreviousValue] = useState(value);
 
-  useEffect(() => {
+  if (value !== previousValue) {
+    setPreviousValue(value);
     setLocal(value || "");
-  }, [value]);
+  }
 
   useEffect(() => {
     const t = setTimeout(() => onChange(local.trim()), 300);

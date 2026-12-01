@@ -7,7 +7,7 @@ export function parseMissingSalesColumns(error: { message?: string } | null) {
   return [match[1] || match[2]].filter(Boolean) as string[];
 }
 
-export function stripMissingSalesColumns<T extends Record<string, any>>(payload: T, missingColumns: string[]) {
+export function stripMissingSalesColumns<T extends Record<string, unknown>>(payload: T, missingColumns: string[]) {
   const cleaned = { ...payload };
   for (const column of missingColumns) {
     if (column in cleaned) {
@@ -30,4 +30,6 @@ export function getMaxReturnableQuantity(rows: Array<{ quantity?: number | strin
   return Math.max(0, netSold);
 }
 
-export default {};
+const salesFallback = {};
+
+export default salesFallback;

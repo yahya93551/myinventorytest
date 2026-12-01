@@ -1,15 +1,32 @@
 "use client";
 
 import { useState } from "react";
-import { Product, CustomField } from "../types";
+import { Product, ProductSchema, CustomField, CustomFieldType } from "../types";
 import { Edit, ShoppingCart, Trash2, Plus } from "lucide-react";
 import { useCustomFields } from "@/hooks/useCustomFields";
-import { getVisibleTableFields, getVisibleSystemFields } from "@/lib/customFields";
+import { getVisibleSystemFields } from "@/lib/customFields";
 import { FEATURE_CUSTOM_FIELDS } from "@/lib/featureFlags";
 import { useTenantRole } from "@/hooks/useTenantRole";
 
-export default function Inventory({ products, setProducts, categories }: any) {
-  const [form, setForm] = useState<any>({});
+interface InventoryProps {
+  products: Product[];
+  setProducts: (products: Product[]) => void;
+  categories: string[];
+}
+
+function getSystemFieldValue(product: Product, fieldName: string): unknown {
+  const values: Record<string, unknown> = {
+    name: product.name,
+    category: product.category,
+    cost_price: product.cost_price,
+    price: product.price,
+    stock: product.stock,
+  };
+  return values[fieldName];
+}
+
+export default function Inventory({ products, setProducts, categories }: InventoryProps) {
+  const [form, setForm] = useState<Partial<Product>>({});
   const [editing, setEditing] = useState<Product | null>(null);
   const [showEditModal, setShowEditModal] = useState(false);
 
@@ -19,13 +36,15 @@ export default function Inventory({ products, setProducts, categories }: any) {
 
     if (editing) {
       setProducts(
-        products.map((p: Product) =>
+        products.map((p) =>
           p.id === editing.id ? { ...p, ...form } : p
         )
       );
       setEditing(null);
     } else {
-      setProducts([{ id: crypto.randomUUID(), ...form }, ...products]);
+      const newProduct = ProductSchema.safeParse({ id: crypto.randomUUID(), ...form });
+      if (!newProduct.success) return;
+      setProducts([newProduct.data, ...products]);
     }
 
     setForm({});
@@ -39,7 +58,7 @@ export default function Inventory({ products, setProducts, categories }: any) {
   // the existing `products` data (the user provided a products table JSON).
   // This keeps the form/table in sync with the actual product shape without
   // relying on the custom-fields feature or migrations.
-  const ALLOWED_FIELDS = ["name", "category", "cost_price", "price", "stock"];
+  const ALLOWED_FIELDS = ["name", "category", "cost_price", "price", "stock"] as const;
   const DISPLAY_NAMES: Record<string, string> = {
     name: "Product Name",
     category: "Category",
@@ -47,7 +66,7 @@ export default function Inventory({ products, setProducts, categories }: any) {
     price: "Sell Price",
     stock: "Stock Qty",
   };
-  const FIELD_TYPES: Record<string, string> = {
+  const FIELD_TYPES: Record<string, CustomFieldType> = {
     name: "text",
     category: "text",
     cost_price: "currency",
@@ -81,7 +100,7 @@ export default function Inventory({ products, setProducts, categories }: any) {
       created_by: "",
       created_at: new Date().toISOString(),
       updated_at: new Date().toISOString(),
-    })) as CustomField[];
+    }));
 
     // Table fields: same as visible system fields (no custom fields when feature off)
     visibleTableFields = [...visibleSystemFields];
@@ -90,7 +109,7 @@ export default function Inventory({ products, setProducts, categories }: any) {
     // only compute visible fields when the hook has resolved so toggles from
     // the settings page are respected immediately.
     visibleSystemFields = !customFieldsLoading
-      ? getVisibleSystemFields(customFieldsData as CustomField[] | undefined)
+      ? getVisibleSystemFields(customFieldsData)
       : [];
 
     // Only render standard system fields in the table, not custom fields.
@@ -106,13 +125,13 @@ export default function Inventory({ products, setProducts, categories }: any) {
 
   // ---------------- SELL PRODUCT ----------------
   const sell = (id: string) => {
-    const product = products.find((p: Product) => p.id === id);
+    const product = products.find((p) => p.id === id);
     if (!product) return;
 
     if (!confirm(`Sell 1 unit of ${product.name}?`)) return;
 
     setProducts(
-      products.map((p: Product) =>
+      products.map((p) =>
         p.id === id ? { ...p, stock: Math.max(0, p.stock - 1) } : p
       )
     );
@@ -190,7 +209,7 @@ export default function Inventory({ products, setProducts, categories }: any) {
                   onChange={(e) => setForm({ ...form, category: e.target.value })}
                 >
                   <option value="">Select {f.display_name || "Category"}</option>
-                  {categories.map((c: string, index: number) => (
+                  {categories.map((c, index) => (
                     <option key={`${c}-${index}`}>{c}</option>
                   ))}
                 </select>
@@ -233,10 +252,10 @@ export default function Inventory({ products, setProducts, categories }: any) {
                 <tr key={p.id} className="border-t border-white/10">
                   {visibleTableFields.map((f) => {
                     const key = f.field_name;
-                    let value: any = null;
+                    let value: unknown = null;
 
                     if (f.is_system) {
-                      value = (p as any)[key];
+                        value = getSystemFieldValue(p, key);
                     } else {
                       value = p.custom_data?.[key];
                     }
@@ -282,7 +301,7 @@ export default function Inventory({ products, setProducts, categories }: any) {
                         <button
                           onClick={() =>
                             setProducts(
-                              products.filter((x: Product) => x.id !== p.id)
+                              products.filter((x) => x.id !== p.id)
                             )
                           }
                           className="text-red-400 hover:text-red-300 flex items-center gap-1"
@@ -332,7 +351,7 @@ export default function Inventory({ products, setProducts, categories }: any) {
               onChange={(e) => setForm({ ...form, category: e.target.value })}
             >
               <option>Select Category</option>
-              {categories.map((c: string, index: number) => (
+              {categories.map((c, index) => (
                 <option key={`${c}-${index}`}>{c}</option>
               ))}
             </select>

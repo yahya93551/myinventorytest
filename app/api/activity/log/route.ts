@@ -1,5 +1,9 @@
 import { getServerTenantContext, jsonError, jsonSuccess, logAudit } from '@/lib/api';
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null;
+}
+
 export async function POST(req: Request) {
   const tenantContext = await getServerTenantContext(req);
   if ('error' in tenantContext) {
@@ -13,17 +17,17 @@ export async function POST(req: Request) {
     payload = {};
   }
 
-  const action = typeof payload === 'object' && payload !== null && 'action' in payload && typeof (payload as any).action === 'string'
-    ? (payload as any).action.toUpperCase()
+  const action = isRecord(payload) && typeof payload.action === 'string'
+    ? payload.action.toUpperCase()
     : 'LOAD';
-  const entity = typeof payload === 'object' && payload !== null && 'entity' in payload && typeof (payload as any).entity === 'string'
-    ? (payload as any).entity.toLowerCase()
+  const entity = isRecord(payload) && typeof payload.entity === 'string'
+    ? payload.entity.toLowerCase()
     : 'product';
-  const entityId = typeof payload === 'object' && payload !== null && 'entity_id' in payload && typeof (payload as any).entity_id === 'string'
-    ? (payload as any).entity_id
+  const entityId = isRecord(payload) && typeof payload.entity_id === 'string'
+    ? payload.entity_id
     : undefined;
-  const details = typeof payload === 'object' && payload !== null && 'details' in payload && typeof (payload as any).details === 'object'
-    ? (payload as any).details
+  const details = isRecord(payload) && typeof payload.details === 'object'
+    ? payload.details as Record<string, unknown> | undefined
     : undefined;
 
   await logAudit(

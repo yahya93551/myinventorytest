@@ -7,6 +7,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { logout } from "@/hooks/useRequireAuth";
 import { useTenantRole } from "@/hooks/useTenantRole";
 import { useTheme } from "@/lib/theme-context";
+import MobileAppAutoLaunch from "@/components/MobileAppAutoLaunch";
 import {
   LayoutDashboard,
   Package,
@@ -60,6 +61,7 @@ export default function Sidebar() {
 
   return (
     <>
+      <MobileAppAutoLaunch />
       {/* MOBILE TOP BAR */}
       <div className={`lg:hidden flex items-center justify-between p-4 border-b ${dark ? "border-white/10 bg-slate-950 text-white" : "border-slate-200 bg-white text-slate-950"}`}>
         <button onClick={() => setOpen(true)}>

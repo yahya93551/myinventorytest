@@ -46,7 +46,7 @@ export async function GET(req: Request) {
       return jsonError(productsError.message, 500);
     }
 
-    const response: any = {
+    const response: Record<string, unknown> = {
       products: products || [],
       pagination: {
         page,

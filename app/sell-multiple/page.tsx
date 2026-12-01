@@ -4,9 +4,18 @@ import { useEffect, useRef, useState } from "react";
 import Sidebar from "@/components/Sidebar";
 import BulkSellModal from "@/app/inventory/BulkSellModal";
 import { apiGet, apiPost } from "@/lib/apiClient";
-import { Product, Sale } from "../../types";
+import { Product } from "../../types";
 import { useRequireAuth } from "@/hooks/useRequireAuth";
 import { createSaleIdempotencyKey } from "@/lib/saleIdempotency";
+
+type ProductListPayload = Product[] | { products?: Product[] };
+type SaleMetadata = {
+  order_id?: string;
+  customer_name?: string;
+  customer_address?: string;
+  customer_phone?: string;
+  paid?: boolean;
+};
 
 export default function SellMultiplePage() {
   const { loading } = useRequireAuth();
@@ -19,9 +28,8 @@ export default function SellMultiplePage() {
     const load = async () => {
       setLoadingProducts(true);
       try {
-        const res = await apiGet<Product[]>('/api/products?limit=1000');
-        // API may return { products, count } or direct array. Handle both.
-        const payload = res?.data as any;
+        const res = await apiGet<ProductListPayload>('/api/products?limit=1000');
+        const payload = res?.data;
         const items: Product[] = Array.isArray(payload)
           ? payload
           : Array.isArray(payload?.products)
@@ -29,7 +37,7 @@ export default function SellMultiplePage() {
           : [];
         setProducts(items);
       } catch (err) {
-        setMessage({ type: 'error', text: 'Failed to load products' });
+        setMessage({ type: 'error', text: err instanceof Error ? err.message : 'Failed to load products' });
       } finally {
         setLoadingProducts(false);
       }
@@ -40,7 +48,7 @@ export default function SellMultiplePage() {
 
   const handleConfirm = async (
     items: Array<{ productId: string; quantity: number; unit?: 'base' | 'converted' }>,
-    metadata?: Record<string, any>
+    metadata?: SaleMetadata
   ) => {
     try {
       const payload = {

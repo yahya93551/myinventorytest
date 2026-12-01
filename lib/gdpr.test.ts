@@ -16,6 +16,7 @@ vi.mock('@/lib/supabaseAdmin', () => ({
 import {
   compileUserDataForExport,
   consumeDataExportRequest,
+  createAccountDeletionRequest,
   createDataExportRequest,
   generateExportToken,
   getDataExportRequest,
@@ -112,6 +113,23 @@ describe('GDPR export helpers', () => {
     expect(value.user_id).toBe('user-1');
     expect(value.tenant_id).toBe('tenant-1');
     expect(Date.parse(value.expires_at) - Date.parse(value.created_at)).toBeGreaterThanOrEqual(7 * 24 * 60 * 60 * 1000 - 1000);
+  });
+
+  it('creates a pending account deletion request bound to the authenticated user and tenant', async () => {
+    await createAccountDeletionRequest('user-1', 'tenant-1');
+    const insert = mocks.calls.find((call) => call.table === 'account_deletion_requests' && call.method === 'insert');
+    const value = insert?.args[0] as Record<string, string>;
+
+    expect(value.status).toBe('pending');
+    expect(value.user_id).toBe('user-1');
+    expect(value.tenant_id).toBe('tenant-1');
+    expect(value.requested_by).toBe('user-1');
+    expect(value.deletion_token).toMatch(/^[a-f0-9]{64}$/);
+    expect(mocks.calls).toContainEqual({
+      table: 'account_deletion_requests',
+      method: 'insert',
+      args: [expect.objectContaining({ status: 'pending', user_id: 'user-1', tenant_id: 'tenant-1' })],
+    });
   });
 
   it('expires an export request before returning it', async () => {

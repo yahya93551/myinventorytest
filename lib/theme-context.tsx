@@ -1,6 +1,6 @@
 'use client';
 
-import { createContext, useContext, useState, useEffect, ReactNode } from 'react';
+import { createContext, useContext, useEffect, useSyncExternalStore, type ReactNode } from 'react';
 
 type ThemeContextType = {
   dark: boolean;
@@ -9,16 +9,28 @@ type ThemeContextType = {
 
 const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 
-export function ThemeProvider({ children }: { children: ReactNode }) {
-  const [dark, setDark] = useState(false);
-  const [mounted, setMounted] = useState(false);
+const themePreferenceEvent = 'theme-preference-change';
 
-  // Load theme from localStorage on mount
-  useEffect(() => {
-    const saved = localStorage.getItem('theme-preference');
-    setDark(saved === 'dark');
-    setMounted(true);
-  }, []);
+function subscribeToTheme(onChange: () => void) {
+  window.addEventListener('storage', onChange);
+  window.addEventListener(themePreferenceEvent, onChange);
+
+  return () => {
+    window.removeEventListener('storage', onChange);
+    window.removeEventListener(themePreferenceEvent, onChange);
+  };
+}
+
+function getThemeSnapshot() {
+  return localStorage.getItem('theme-preference') === 'dark';
+}
+
+function getServerThemeSnapshot() {
+  return false;
+}
+
+export function ThemeProvider({ children }: { children: ReactNode }) {
+  const dark = useSyncExternalStore(subscribeToTheme, getThemeSnapshot, getServerThemeSnapshot);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -28,8 +40,8 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 
   // Persist theme to localStorage
   const handleSetDark = (value: boolean) => {
-    setDark(value);
     localStorage.setItem('theme-preference', value ? 'dark' : 'light');
+    window.dispatchEvent(new Event(themePreferenceEvent));
   };
 
   return (

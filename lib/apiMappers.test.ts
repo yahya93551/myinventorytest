@@ -8,7 +8,7 @@ describe('apiMappers', () => {
   });
 
   it('maps sale record date fields consistently', () => {
-    const sale = mapSaleRecord({ product_id: 'p1', created_at: '2024-01-01T00:00:00Z' } as any);
+    const sale = mapSaleRecord({ product_id: 'p1', created_at: '2024-01-01T00:00:00Z' });
     expect(sale.date).toBe('2024-01-01T00:00:00Z');
     expect(sale.createdAt).toBe('2024-01-01T00:00:00Z');
     expect(sale.productId).toBe('p1');

@@ -4,30 +4,32 @@ export type ReportMetricLog = {
   productId?: string | null;
   entityId?: string | null;
   action?: string | null;
-  details?: Record<string, any> | string | null;
-  [key: string]: any;
+  details?: Record<string, unknown> | string | null;
+  [key: string]: unknown;
 };
 
-function normalizeDetails(raw: ReportMetricLog['details']): Record<string, any> {
+function normalizeDetails(raw: ReportMetricLog['details']): Record<string, unknown> {
   if (!raw) return {};
 
   if (typeof raw === 'string') {
     try {
       const parsed = JSON.parse(raw);
-      return parsed && typeof parsed === 'object' ? parsed : {};
+      return parsed && typeof parsed === 'object' && !Array.isArray(parsed)
+        ? (parsed as Record<string, unknown>)
+        : {};
     } catch {
       return {};
     }
   }
 
   if (typeof raw === 'object') {
-    return raw as Record<string, any>;
+    return raw;
   }
 
   return {};
 }
 
-function getNestedStringValue(obj: Record<string, any>, keys: string[]): string | null {
+function getNestedStringValue(obj: Record<string, unknown>, keys: string[]): string | null {
   for (const key of keys) {
     const value = obj?.[key];
     if (typeof value === 'string' && value.trim()) {

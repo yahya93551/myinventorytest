@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
 import Link from "next/link";
 
 import Sidebar from "@/components/Sidebar";
@@ -25,15 +24,13 @@ type Product = {
   base_unit?: string | null;
   converted_unit?: string | null;
   conversion_rate?: number | null;
-  custom_data?: Record<string, any>;
+  custom_data?: Record<string, string | number | boolean | null>;
 };
 
 export default function AddPage() {
   const { loading } = useRequireAuth();
   const { dark } = useTheme();
   const { isActive: subscriptionActive, loading: subscriptionLoading } = useSubscription();
-
-  const router = useRouter();
 
   const [categories, setCategories] = useState<string[]>([]);
   const [loadingCategories, setLoadingCategories] =
@@ -42,13 +39,14 @@ export default function AddPage() {
   const [name, setName] = useState("");
   const [category, setCategory] =
     useState("");
+  const selectedCategory = category || categories[0] || "";
   const [costPrice, setCostPrice] = useState<number | "">("");
   const [price, setPrice] = useState<number | "">("");
   const [stock, setStock] = useState<number | "">("");
   const [baseUnit, setBaseUnit] = useState("");
   const [convertedUnit, setConvertedUnit] = useState("");
   const [conversionRate, setConversionRate] = useState<number | "">("");
-  const [customData, setCustomData] = useState<Record<string, any>>({});
+  const [customData, setCustomData] = useState<Record<string, string | number | boolean | null>>({});
 
   const [isSubmitting, setIsSubmitting] =
     useState(false);
@@ -88,16 +86,6 @@ export default function AddPage() {
     }
   }, [loading]);
 
-  // ================= DEFAULT CATEGORY =================
-  useEffect(() => {
-    if (
-      !category &&
-      categories.length > 0
-    ) {
-      setCategory(categories[0]);
-    }
-  }, [categories, category]);
-
   // ================= ADD PRODUCT =================
   const addProduct = async (
     product: Omit<Product, "id">
@@ -132,7 +120,7 @@ export default function AddPage() {
       const parsedConvertedUnit = convertedUnit.trim() || null;
       const parsedConversionRate = conversionRate === "" ? null : conversionRate;
 
-      if (!name.trim() || !category.trim() || (costPriceVisible && parsedCostPrice < 0) || (priceVisible && parsedPrice <= 0) || (stockVisible && parsedStock < 0)) {
+      if (!name.trim() || !selectedCategory.trim() || (costPriceVisible && parsedCostPrice < 0) || (priceVisible && parsedPrice <= 0) || (stockVisible && parsedStock < 0)) {
         setMessage("⚠️ Fill all fields correctly");
         return;
       }
@@ -159,7 +147,7 @@ export default function AddPage() {
       const success =
         await addProduct({
           name: name.trim(),
-          category,
+          category: selectedCategory,
           cost_price: Number(costPrice),
           price: Number(price),
           stock: Number(stock),
@@ -295,7 +283,7 @@ export default function AddPage() {
         <AddProductForm
           name={name}
           setName={setName}
-          category={category}
+          category={selectedCategory}
           setCategory={setCategory}
           costPrice={costPrice}
           setCostPrice={setCostPrice}

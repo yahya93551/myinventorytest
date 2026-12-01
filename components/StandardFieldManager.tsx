@@ -4,13 +4,14 @@ import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiGet, apiPatch } from "@/lib/apiClient";
 import { FEATURE_CUSTOM_FIELDS } from "@/lib/featureFlags";
-import { CustomField } from "@/types";
+import { CustomField, Product } from "@/types";
 
 interface StandardFieldManagerProps {
   businessType?: string;
 }
 
-export function StandardFieldManager({ businessType }: StandardFieldManagerProps) {
+export function StandardFieldManager(_props: StandardFieldManagerProps) {
+  void _props;
   const queryClient = useQueryClient();
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
@@ -26,10 +27,10 @@ export function StandardFieldManager({ businessType }: StandardFieldManagerProps
   });
 
   const standardFields = standardFieldsQuery.data ?? [];
-  const productsQuery = useQuery<any[], Error>({
+  const productsQuery = useQuery<Product[], Error>({
     queryKey: ["products_sample"],
     queryFn: async () => {
-      const resp = await apiGet<{ products: any[]; count: number }>("/api/products?page=1&per_page=10");
+      const resp = await apiGet<{ products: Product[]; count: number }>("/api/products?page=1&per_page=10");
       return resp.data?.products || [];
     },
     enabled: !FEATURE_CUSTOM_FIELDS,
@@ -47,7 +48,7 @@ export function StandardFieldManager({ businessType }: StandardFieldManagerProps
     "cost_price",
     "price",
     "stock",
-  ];
+  ] as const;
 
   let displayedFields: typeof systemFields = ALLOWED_STANDARD_FIELD_NAMES
     .map((fn) => systemFields.find((f) => f.field_name === fn))
@@ -64,7 +65,7 @@ export function StandardFieldManager({ businessType }: StandardFieldManagerProps
     }
 
     const persistedSystemFields = standardFields
-      .filter((field) => field.is_system && ALLOWED_STANDARD_FIELD_NAMES.includes(field.field_name));
+      .filter((field) => field.is_system && ALLOWED_STANDARD_FIELD_NAMES.some((name) => name === field.field_name));
 
     displayedFields = ALLOWED_STANDARD_FIELD_NAMES.filter((fn) => present.has(fn)).map((fn, idx) => {
       const persisted = persistedSystemFields.find((field) => field.field_name === fn);
@@ -97,7 +98,7 @@ export function StandardFieldManager({ businessType }: StandardFieldManagerProps
         ? { id, updates: { is_visible } }
         : { field_name: field_name ?? id, updates: { is_visible } };
 
-      const response = await apiPatch<CustomField>("/api/standard-fields", payload as any);
+      const response = await apiPatch<CustomField>("/api/standard-fields", payload);
       if (!response.data) {
         throw new Error("Failed to update field visibility");
       }
@@ -126,7 +127,7 @@ export function StandardFieldManager({ businessType }: StandardFieldManagerProps
 
       return { previousStandardFields, previousCustomFields };
     },
-    onError: (error: Error, variables, context: any) => {
+    onError: (error: Error, variables, context) => {
       setErrorMessage(error.message);
       if (context?.previousStandardFields) {
         queryClient.setQueryData(["standard_fields"], context.previousStandardFields);
@@ -166,7 +167,7 @@ export function StandardFieldManager({ businessType }: StandardFieldManagerProps
     return (
       <div className="p-6 rounded-lg border border-yellow-500/30 bg-yellow-500/10">
         <p className="text-yellow-100">No standard fields found.</p>
-        <p className="text-sm text-yellow-100/70 mt-2">This may indicate the fields haven't been initialized yet. Try refreshing the page.</p>
+        <p className="text-sm text-yellow-100/70 mt-2">This may indicate the fields haven&apos;t been initialized yet. Try refreshing the page.</p>
       </div>
     );
   }

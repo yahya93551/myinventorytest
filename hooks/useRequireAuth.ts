@@ -14,30 +14,6 @@ export function useRequireAuth() {
 
   useEffect(() => {
     let mounted = true;
-    let subscription: any;
-
-    const checkAuth = async () => {
-      try {
-        const { data, error } = await supabase.auth.getSession();
-        if (!mounted) return;
-
-        if (error || !data.session?.user) {
-          router.replace("/login");
-          return;
-        } 
-
-        setUser(data.session.user);
-      } catch (err) {
-        if (mounted) {
-          router.replace("/login");
-        }
-      } finally {
-        if (mounted) {
-          setLoading(false);
-        }
-      }
-    };
-
     const authListener = supabase.auth.onAuthStateChange((event, session) => {
       if (!mounted) return;
       const authEvent = event as string;
@@ -50,16 +26,35 @@ export function useRequireAuth() {
         setUser(session.user);
       }
     });
+    const subscription = authListener.data.subscription;
 
-    subscription = authListener.data?.subscription;
+    const checkAuth = async () => {
+      try {
+        const { data, error } = await supabase.auth.getSession();
+        if (!mounted) return;
+
+        if (error || !data.session?.user) {
+          router.replace("/login");
+          return;
+        } 
+
+        setUser(data.session.user);
+      } catch {
+        if (mounted) {
+          router.replace("/login");
+        }
+      } finally {
+        if (mounted) {
+          setLoading(false);
+        }
+      }
+    };
 
     checkAuth();
 
     return () => {
       mounted = false;
-      if (subscription?.unsubscribe) {
-        subscription.unsubscribe();
-      }
+      subscription.unsubscribe();
     };
   }, [router]);
 

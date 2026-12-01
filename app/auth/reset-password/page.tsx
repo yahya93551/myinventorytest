@@ -439,7 +439,7 @@ function ResetPasswordContent() {
             </Link>
 
             <a
-              href="mailto:support@myinventory.example"
+              href="mailto:yahyaweeko@gmail.com"
               className="hover:underline"
             >
               Support

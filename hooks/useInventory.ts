@@ -16,10 +16,10 @@ import {
   LoadingState,
   ProductFormSchema,
   ProductUpdateSchema,
-  CategorySchema,
 } from "../types";
+import type { ZodIssue } from "zod";
 
-const formatZodError = (issues: any[]) =>
+const formatZodError = (issues: ZodIssue[]) =>
   issues
     .map((issue) => `${issue.path?.join?.(".") || "input"}: ${issue.message}`)
     .join(", ");
@@ -110,13 +110,12 @@ export function useInventory() {
   // ================= FETCH OWNER METRICS =================
   const {
     data: ownerMetricsData,
-    isLoading: ownerMetricsLoading,
     error: ownerMetricsError,
   } = useQuery({
     queryKey: ["ownerMetrics"],
     enabled: !!tenantRoleQuery.data && tenantRoleQuery.data.role === "owner",
     queryFn: async () => {
-      const resp = await apiGet<Record<string, any>>("/api/analytics/owner-metrics");
+      const resp = await apiGet<Record<string, unknown>>("/api/analytics/owner-metrics");
       return resp.data || {};
     },
     staleTime: 1000 * 60 * 2,
@@ -130,7 +129,7 @@ export function useInventory() {
         throw new Error(formatZodError(parseResult.error.issues));
       }
 
-      const resp = await apiPost<any>("/api/products", product);
+      const resp = await apiPost<unknown>("/api/products", product);
       // return created product data if available
       return resp?.data ?? null;
     },
@@ -519,6 +518,7 @@ export function useInventory() {
   };
 
   const updateCategories = (newCategories: Category[]) => {
+    void newCategories;
     return;
   };
 

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Product, CustomField } from "../../../types";
 import { supabase } from "@/lib/supabase";
 import { CustomFieldInput } from "@/components/CustomFieldInput";
@@ -12,6 +12,13 @@ type Props = {
   setEditItem: (item: Product | null) => void;
   saveEdit: (id: string, updates: Partial<Product>) => Promise<boolean> | void;
 };
+type CustomFieldValue = string | number | boolean | null | undefined;
+
+function toCustomFieldValue(value: unknown): CustomFieldValue {
+  return typeof value === "string" || typeof value === "number" || typeof value === "boolean" || value === null
+    ? value
+    : undefined;
+}
 
 export default function EditProductModal({
   editItem,
@@ -20,15 +27,15 @@ export default function EditProductModal({
   setEditItem,
   saveEdit,
 }: Props) {
-  const [name, setName] = useState("");
-  const [category, setCategory] = useState("");
-  const [costPrice, setCostPrice] = useState<number | "">("");
-  const [price, setPrice] = useState<number | "">("");
-  const [stock, setStock] = useState(0);
-  const [baseUnit, setBaseUnit] = useState("");
-  const [convertedUnit, setConvertedUnit] = useState("");
-  const [conversionRate, setConversionRate] = useState<number | "">("");
-  const [customData, setCustomData] = useState<Record<string, any>>({});
+  const [name, setName] = useState(editItem?.name ?? "");
+  const [category, setCategory] = useState(editItem?.category || categories[0] || "");
+  const [costPrice, setCostPrice] = useState<number | "">(editItem?.cost_price ?? "");
+  const [price, setPrice] = useState<number | "">(editItem?.price ?? "");
+  const [stock] = useState(editItem?.stock ?? 0);
+  const [baseUnit, setBaseUnit] = useState(editItem?.base_unit ?? "");
+  const [convertedUnit, setConvertedUnit] = useState(editItem?.converted_unit ?? "");
+  const [conversionRate, setConversionRate] = useState<number | "">(editItem?.conversion_rate ?? "");
+  const [customData, setCustomData] = useState<Record<string, unknown>>(editItem?.custom_data || {});
   const [canEditCostPrice, setCanEditCostPrice] = useState(false);
   const [canEditPrice, setCanEditPrice] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -38,32 +45,16 @@ export default function EditProductModal({
 
   const visibleStandardFields = getVisibleSystemFields(customFields);
 
-  useEffect(() => {
-    if (!editItem) return;
-    setName(editItem.name);
-    setCategory(editItem.category || categories[0] || "");
-    setCostPrice((editItem as any).cost_price ?? "");
-    setPrice(editItem.price ?? "");
-    setStock(editItem.stock);
-    setBaseUnit((editItem as any).base_unit ?? "");
-    setConvertedUnit((editItem as any).converted_unit ?? "");
-    setConversionRate((editItem as any).conversion_rate ?? "");
-    setCustomData(editItem.custom_data || {});
-    setCanEditCostPrice(false);
-    setCanEditPrice(false);
-    setError(null);
-  }, [editItem, categories]);
-
   if (!editItem) return null;
 
-  const handleCustomFieldChange = (fieldName: string, value: any) => {
+  const handleCustomFieldChange = (fieldName: string, value: string | number | boolean | null | undefined) => {
     setCustomData({
       ...customData,
       [fieldName]: value,
     });
   };
 
-  const handleSave = async () => {
+  const handleSave = async (uploadTimestamp: number) => {
     if (!name.trim()) {
       setError("Product name is required.");
       return;
@@ -138,7 +129,7 @@ export default function EditProductModal({
       updates.category = normalizedCategory;
     }
 
-    if (canEditCostPrice && normalizedCostPrice !== undefined && normalizedCostPrice !== (editItem as any).cost_price) {
+    if (canEditCostPrice && normalizedCostPrice !== undefined && normalizedCostPrice !== editItem.cost_price) {
       updates.cost_price = normalizedCostPrice;
     }
 
@@ -150,16 +141,16 @@ export default function EditProductModal({
       updates.stock = stock;
     }
 
-    if (normalizedBaseUnit !== ((editItem as any).base_unit ?? null)) {
-      updates.base_unit = normalizedBaseUnit as any;
+    if (normalizedBaseUnit !== (editItem.base_unit ?? null)) {
+      updates.base_unit = normalizedBaseUnit;
     }
 
-    if (normalizedConvertedUnit !== ((editItem as any).converted_unit ?? null)) {
-      updates.converted_unit = normalizedConvertedUnit as any;
+    if (normalizedConvertedUnit !== (editItem.converted_unit ?? null)) {
+      updates.converted_unit = normalizedConvertedUnit;
     }
 
-    if (normalizedConversionRate !== ((editItem as any).conversion_rate ?? null)) {
-      updates.conversion_rate = normalizedConversionRate as any;
+    if (normalizedConversionRate !== (editItem.conversion_rate ?? null)) {
+      updates.conversion_rate = normalizedConversionRate;
     }
 
     if (JSON.stringify(customData) !== JSON.stringify(editItem.custom_data || {})) {
@@ -168,7 +159,7 @@ export default function EditProductModal({
 
     if (imageFile) {
       try {
-        const filePath = `products/${Date.now()}_${imageFile.name}`;
+        const filePath = `products/${uploadTimestamp}_${imageFile.name}`;
         const { error: uploadError } = await supabase.storage
           .from('product-images')
           .upload(filePath, imageFile, { upsert: false });
@@ -266,7 +257,7 @@ export default function EditProductModal({
                         type="button"
                         onClick={() => {
                           if (canEditCostPrice) {
-                            setCostPrice((editItem as any).cost_price ?? 0);
+                            setCostPrice(editItem.cost_price ?? 0);
                           }
                           setCanEditCostPrice((prev) => !prev);
                         }}
@@ -380,7 +371,7 @@ export default function EditProductModal({
               <CustomFieldInput
                 key={field.id}
                 field={field}
-                value={customData?.[field.field_name]}
+                value={toCustomFieldValue(customData?.[field.field_name])}
                 onChange={(value) => handleCustomFieldChange(field.field_name, value)}
                 disabled={false}
               />
@@ -428,7 +419,7 @@ export default function EditProductModal({
           </button>
           <button
             type="button"
-            onClick={handleSave}
+            onClick={() => handleSave(Date.now())}
             className="rounded-xl bg-green-600 px-3 py-2 text-sm font-semibold text-white transition hover:bg-emerald-500 disabled:opacity-60 disabled:cursor-not-allowed"
             disabled={isSaving}
             aria-busy={isSaving}

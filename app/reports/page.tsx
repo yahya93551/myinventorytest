@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { apiGet } from "@/lib/apiClient";
-import { Sale } from "../../types";
+import { Sale, SaleSchema } from "../../types";
 import Sidebar from "@/components/Sidebar";
 import SalesRouteGuard from "@/components/SalesRouteGuard";
 import { useRequireAuth } from "@/hooks/useRequireAuth";
@@ -46,12 +46,10 @@ export default function ReportsPage() {
   const [error, setError] = useState<string | null>(null);
   const [lastUpdated, setLastUpdated] = useState<string>("Not updated yet");
 
-  const loadMetrics = async () => {
-    setLoadingMetrics(true);
-    setError(null);
-
+  const loadMetrics = useCallback(async () => {
     try {
       const response = await apiGet<ProductMetrics[]>(`/api/reports/product-metrics?filter=${filter}`);
+      setError(null);
       setProductMetrics(response.data || []);
     } catch (err) {
       setError(
@@ -63,24 +61,23 @@ export default function ReportsPage() {
     } finally {
       setLoadingMetrics(false);
     }
-  };
+  }, [filter]);
 
-  const loadSales = async () => {
-    setLoadingSales(true);
-    setError(null);
-
+  const loadSales = useCallback(async () => {
     try {
-      const response = await apiGet<Sale[]>("/api/sales?limit=100");
+      const response = await apiGet<Record<string, unknown>[]>("/api/sales?limit=100");
 
-      const mapped: Sale[] = (response.data || []).map((sale: any) => {
-        const normalized = mapSaleRecord(sale) as any;
+      const mapped = (response.data || []).map((record) => {
+        const normalized = mapSaleRecord(record);
+        const sale = SaleSchema.parse(normalized);
         return {
-          ...normalized,
-          productName: normalized.productName || normalized.product_name || "Unknown",
-          quantityUnit: normalized.quantityUnit || normalized.quantity_unit,
-        } as Sale;
+          ...sale,
+          user_email: typeof normalized.user_email === "string" ? normalized.user_email : undefined,
+          user_id: typeof normalized.user_id === "string" ? normalized.user_id : undefined,
+        };
       });
 
+      setError(null);
       setSales(mapped);
     } catch (err) {
       setError(
@@ -93,7 +90,7 @@ export default function ReportsPage() {
     } finally {
       setLoadingSales(false);
     }
-  };
+  }, []);
 
   const formatMetricValue = (metric: ProductMetrics, field: "stock_loaded" | "started" | "sold" | "returned" | "remaining") => {
     const value = metric[field];
@@ -137,7 +134,7 @@ export default function ReportsPage() {
     return formatMetricValue(metric, field);
   };
 
-  const refreshReports = async () => {
+  const refreshReports = useCallback(async () => {
     if (loading) return;
 
     await Promise.all([loadSales(), loadMetrics()]);
@@ -149,31 +146,26 @@ export default function ReportsPage() {
         timeStyle: "short",
       })
     );
-  };
+  }, [loadMetrics, loadSales, loading]);
 
+  const reportsLoaded = useRef(false);
   useEffect(() => {
-    // Wait until auth finishes
-    if (!loading) {
-      refreshReports();
-    }
-  }, [loading]);
-
-  useEffect(() => {
-    if (!loading) {
-      loadMetrics();
-    }
-  }, [loading, filter]);
+    if (loading) return;
+    const shouldLoadSales = !reportsLoaded.current;
+    reportsLoaded.current = true;
+    const timeoutId = window.setTimeout(() => {
+      if (shouldLoadSales) {
+        void refreshReports();
+      } else {
+        void loadMetrics();
+      }
+    }, 0);
+    return () => window.clearTimeout(timeoutId);
+  }, [loading, loadMetrics, refreshReports]);
 
   // ================= SAFE DATE =================
-  const getSaleDate = (
-    sale: any
-  ): Date | null => {
-    const dateValue =
-      sale.date || sale.createdAt || sale.created_at;
-
-    if (!dateValue) return null;
-
-    const d = new Date(dateValue);
+  const getSaleDate = (sale: Sale): Date | null => {
+    const d = new Date(sale.date);
 
     return isNaN(d.getTime()) ? null : d;
   };
@@ -273,7 +265,7 @@ export default function ReportsPage() {
   const perUser = useMemo(() => {
     const map: Record<string, number> = {};
 
-    filteredSales.forEach((sale: any) => {
+    filteredSales.forEach((sale) => {
       const user = sale.user_email || sale.user_id || "unknown";
 
       map[user] = (map[user] || 0) + Number(sale.total || 0);

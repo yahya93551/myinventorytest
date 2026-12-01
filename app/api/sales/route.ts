@@ -4,6 +4,12 @@ import { getServerTenantContext, jsonError, jsonSuccess, logAudit, requireActive
 import { mapSaleRecord } from "../../../lib/apiMappers";
 import { canonicalizeSaleRequest } from "@/lib/saleIdempotency";
 
+type SaleRow = Record<string, unknown> & {
+  created_at?: string | null;
+  user_id?: string | null;
+  user_email?: string | null;
+};
+
 const SaleItemSchema = z.object({
   product_id: z.string().uuid(),
   // quantity may be in base units or converted units depending on `unit` below
@@ -72,12 +78,12 @@ export async function GET(req: Request) {
   // Filter by exact date (yyyy-mm-dd) if provided
   if (dateFilter) {
     // cast created_at to date string using Postgres date cast via range filter
-    query = query.eq("created_at::date", dateFilter as any);
+    query = query.filter("created_at::date", "eq", dateFilter);
   }
 
   const { data, error } = await query;
 
-  let salesData: any[] = [];
+  let salesData: SaleRow[] = [];
 
   if (error) {
     if (/column .* does not exist/i.test(error.message)) {
@@ -97,7 +103,7 @@ export async function GET(req: Request) {
       if (fallbackError) {
         return jsonError(fallbackError.message, 500);
       }
-      salesData = (fallbackData || []).map((sale: any) => ({
+      salesData = (fallbackData || []).map((sale) => ({
         ...sale,
         date: sale.created_at,
       }));
@@ -105,7 +111,7 @@ export async function GET(req: Request) {
       return jsonError(error.message, 500);
     }
   } else {
-    salesData = (data || []).map((sale: any) => ({
+    salesData = (data || []).map((sale) => ({
       ...sale,
       date: sale.created_at,
     }));
@@ -113,12 +119,12 @@ export async function GET(req: Request) {
   const userIds = Array.from(
     new Set(
       salesData
-        .map((sale: any) => sale.user_id)
-        .filter(Boolean)
+        .map((sale) => sale.user_id)
+        .filter((userId): userId is string => typeof userId === "string" && userId.length > 0)
     )
   );
 
-  let userEmailMap: Record<string, string> = {};
+  const userEmailMap: Record<string, string> = {};
   if (userIds.length > 0) {
     const { data: members, error: membersError } = await supabaseAdmin
       .from("tenant_members")
@@ -134,11 +140,11 @@ export async function GET(req: Request) {
     }
   }
 
-  const enrichedSales = salesData.map((sale: any) => {
+  const enrichedSales = salesData.map((sale) => {
     const mappedSale = mapSaleRecord(sale);
     return {
       ...mappedSale,
-      user_email: sale.user_email || userEmailMap[sale.user_id] || sale.user_id || "unknown",
+      user_email: sale.user_email || (typeof sale.user_id === "string" ? userEmailMap[sale.user_id] : undefined) || sale.user_id || "unknown",
     };
   });
 

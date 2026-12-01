@@ -1,6 +1,6 @@
 // lib/mfa.ts - Multi-Factor Authentication utilities
 import crypto from 'crypto';
-import type { MFAMethod, MFAEnrollmentData } from '@/types';
+import type { MFAMethod } from '@/types';
 
 /**
  * Generate a TOTP secret for Google Authenticator
@@ -43,9 +43,12 @@ export function verifyTOTPCode(secret: string, code: string, timeWindow: number 
     
     for (let i = -timeWindow; i <= timeWindow; i++) {
       const hmac = crypto.createHmac('sha1', Buffer.from(secret, 'base64'));
-      hmac.update(Buffer.alloc(8));
-      const offset = hmac.digest()[19] & 0x0f;
-      const otp = hmac.digest().readUInt32BE(offset) & 0x7fffffff;
+      const counter = Buffer.alloc(8);
+      counter.writeBigUInt64BE(BigInt(time + i));
+      hmac.update(counter);
+      const digest = hmac.digest();
+      const offset = digest[19] & 0x0f;
+      const otp = digest.readUInt32BE(offset) & 0x7fffffff;
       const otpStr = (otp % 1000000).toString().padStart(6, '0');
       
       if (otpStr === code) {

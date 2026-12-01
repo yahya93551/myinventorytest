@@ -1,6 +1,7 @@
 import { useMemo, useState, useEffect } from "react";
 import { ProductWithCustomData, CustomField } from "../../types";
-import { Search, ShoppingCart, Plus, Minus, Edit, Trash2, AlertCircle, DollarSign, Tag, SlidersHorizontal, MoreHorizontal } from "lucide-react";
+import Image from "next/image";
+import { Search, ShoppingCart, Plus, Minus, Edit, Trash2, DollarSign, Tag, SlidersHorizontal, MoreHorizontal } from "lucide-react";
 import { getVisibleStandardFields } from "@/lib/customFields";
 import { useTheme } from "@/lib/theme-context";
 
@@ -43,12 +44,14 @@ export default function ProductTable({
 }) {
   const [filterStatus, setFilterStatus] = useState("all");
   const [localSearch, setLocalSearch] = useState(searchQuery);
+  const [previousSearchQuery, setPreviousSearchQuery] = useState(searchQuery);
   const [openMenuId, setOpenMenuId] = useState<string | null>(null);
   const { dark } = useTheme();
 
-  useEffect(() => {
+  if (searchQuery !== previousSearchQuery) {
+    setPreviousSearchQuery(searchQuery);
     setLocalSearch(searchQuery);
-  }, [searchQuery]);
+  }
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -108,9 +111,25 @@ export default function ProductTable({
   };
 
   const renderFieldValue = (field: CustomField, product: ProductWithCustomData) => {
-    let value;
+    let value: unknown;
     if (field.is_system) {
-      value = (product as any)[field.field_name];
+      const systemFields: Record<string, unknown> = {
+        name: product.name,
+        category: product.category,
+        cost_price: product.cost_price,
+        price: product.price,
+        stock: product.stock,
+        image_url: product.image_url,
+        base_unit: product.base_unit,
+        converted_unit: product.converted_unit,
+        conversion_rate: product.conversion_rate,
+        stock_remainder: product.stock_remainder,
+        baseUnit: product.baseUnit,
+        convertedUnit: product.convertedUnit,
+        conversionRate: product.conversionRate,
+        stockRemainder: product.stockRemainder,
+      };
+      value = systemFields[field.field_name];
     } else {
       value = product.custom_data?.[field.field_name];
     }
@@ -124,7 +143,7 @@ export default function ProductTable({
       switch (field.field_name) {
         case "cost_price":
         case "price":
-          return `$${parseFloat(value).toFixed(2)}`;
+          return `$${Number(value).toFixed(2)}`;
         case "stock":
           return (
             <span
@@ -133,7 +152,7 @@ export default function ProductTable({
                   ? dark
                     ? "bg-red-500/20 text-red-300"
                     : "bg-red-500/30 text-red-950"
-                  : value < 10
+                  : Number(value) < 10
                   ? dark
                     ? "bg-yellow-500/20 text-yellow-300"
                     : "bg-yellow-500/30 text-yellow-950"
@@ -153,125 +172,17 @@ export default function ProductTable({
     // Custom field rendering
     switch (field.field_type) {
       case "currency":
-        return `$${parseFloat(value).toFixed(2)}`;
+        return `$${Number(value).toFixed(2)}`;
       case "checkbox":
         return value ? "✓" : "—";
       case "date":
-        return new Date(value).toLocaleDateString();
+        return new Date(String(value)).toLocaleDateString();
       case "number":
-        return parseFloat(value).toString();
+        return Number(value).toString();
       default:
         return String(value);
     }
   };
-
-  const renderSecondaryActions = (product: ProductWithCustomData) => (
-    <div className="flex flex-col gap-2 p-2">
-      {canRestock && (
-        <button
-          type="button"
-          onClick={() => onRestock?.(product)}
-          className={`inline-flex items-center gap-2 rounded-full border px-3 py-2 text-xs font-semibold transition ${
-            dark
-              ? "border-blue-500/20 bg-blue-500/5 text-blue-200 hover:bg-blue-500/10"
-              : "border-blue-500/20 bg-blue-500/5 text-blue-900 hover:bg-blue-500/10"
-          }`}
-          title="Load goods into stock"
-        >
-          <Plus className="w-4 h-4" />
-          Load
-        </button>
-      )}
-
-      {canLoad && (
-        <button
-          type="button"
-          onClick={() => onLoad?.(product)}
-          disabled={product.stock === 0}
-          className={`inline-flex items-center gap-2 rounded-full border px-3 py-2 text-xs font-semibold transition ${
-            product.stock === 0
-              ? "border-slate-700 bg-slate-950/40 text-slate-500 cursor-not-allowed"
-              : dark
-                ? "border-amber-500/20 bg-amber-500/5 text-amber-200 hover:bg-amber-500/10"
-                : "border-amber-500/20 bg-amber-500/5 text-amber-900 hover:bg-amber-500/10"
-          }`}
-          title={product.stock === 0 ? "Out of stock" : "Take from stock"}
-        >
-          <Minus className="w-4 h-4" />
-          Take
-        </button>
-      )}
-
-      {onReturn && (tenantRole === "owner" || tenantRole === "sales") && (
-        <button
-          type="button"
-          onClick={() => onReturn(product)}
-          className={`inline-flex items-center gap-2 rounded-full border px-3 py-2 text-xs font-semibold transition ${
-            dark
-              ? "border-violet-500/20 bg-violet-500/5 text-violet-200 hover:bg-violet-500/10"
-              : "border-violet-500/20 bg-violet-500/5 text-violet-900 hover:bg-violet-500/10"
-          }`}
-          title="Return sold product to inventory"
-        >
-          ↩
-          Return
-        </button>
-      )}
-
-      {canLoad && tenantRole === "sales" && onDrop && (
-        <button
-          type="button"
-          onClick={() => onDrop(product)}
-          disabled={(product.allocated_quantity ?? 0) === 0}
-          className={`inline-flex items-center gap-2 rounded-full border px-3 py-2 text-xs font-semibold transition ${
-            (product.allocated_quantity ?? 0) === 0
-              ? "border-slate-700 bg-slate-950/40 text-slate-500 cursor-not-allowed"
-              : "border-rose-500/20 bg-rose-500/5 text-rose-200 hover:bg-rose-500/10"
-          }`}
-          title={
-            (product.allocated_quantity ?? 0) === 0
-              ? "No taken stock available to drop"
-              : "Drop taken stock"
-          }
-        >
-          <Trash2 className="w-4 h-4" />
-          Drop
-        </button>
-      )}
-
-      {canEdit && (
-        <button
-          type="button"
-          onClick={() => onEdit?.(product)}
-          className="inline-flex items-center gap-2 rounded-full border border-amber-400/20 bg-amber-400/5 px-3 py-2 text-xs font-semibold text-amber-200 transition hover:bg-amber-400/10"
-          title="Edit product"
-        >
-          <Edit className="w-4 h-4" />
-          Edit
-        </button>
-      )}
-
-      {canDelete && (
-        <button
-          type="button"
-          onClick={() => onDelete?.(product.id)}
-          className="inline-flex items-center gap-2 rounded-full border border-rose-500/20 bg-rose-500/5 px-3 py-2 text-xs font-semibold text-rose-200 transition hover:bg-rose-500/10"
-          title="Delete product"
-        >
-          <Trash2 className="w-4 h-4" />
-          Delete
-        </button>
-      )}
-    </div>
-  );
-
-  const hasSecondaryActions =
-    canRestock ||
-    canLoad ||
-    (onReturn && (tenantRole === "owner" || tenantRole === "sales")) ||
-    (canLoad && tenantRole === "sales" && onDrop) ||
-    canEdit ||
-    canDelete;
 
   if (allVisibleFields.length === 0) {
     return (
@@ -363,7 +274,7 @@ export default function ProductTable({
                 <tr key={p.id} className="border-t border-theme hover:bg-theme-surface-soft transition-colors duration-150">
                       <td className="p-3">
                     {p.image_url ? (
-                      <img src={p.image_url} alt={p.name} className="h-14 w-14 rounded-xl object-cover" />
+                      <Image src={p.image_url} alt={p.name} width={56} height={56} unoptimized className="h-14 w-14 rounded-xl object-cover" />
                     ) : (
                       <div className="flex h-14 w-14 items-center justify-center rounded-xl bg-theme-surface text-theme-secondary text-xs">
                         No Image
@@ -375,7 +286,24 @@ export default function ProductTable({
                     <td
                       key={field.id}
                       className="p-3 whitespace-nowrap text-theme-primary"
-                      title={field.is_system ? String((p as any)[field.field_name]) : String(p.custom_data?.[field.field_name])}
+                      title={String(field.is_system
+                        ? ({
+                            name: p.name,
+                            category: p.category,
+                            cost_price: p.cost_price,
+                            price: p.price,
+                            stock: p.stock,
+                            image_url: p.image_url,
+                            base_unit: p.base_unit,
+                            converted_unit: p.converted_unit,
+                            conversion_rate: p.conversion_rate,
+                            stock_remainder: p.stock_remainder,
+                            baseUnit: p.baseUnit,
+                            convertedUnit: p.convertedUnit,
+                            conversionRate: p.conversionRate,
+                            stockRemainder: p.stockRemainder,
+                          } satisfies Record<string, unknown>)[field.field_name]
+                        : p.custom_data?.[field.field_name])}
                     >
                       {renderFieldValue(field, p)}
                     </td>

@@ -10,6 +10,7 @@ import {
 } from "@/lib/rateLimit";
 import { createPhoneFallbackEmail, isPhoneNumber, normalizePhoneNumber } from "@/lib/auth";
 import { getAndDeleteOtp } from "@/lib/redis";
+import { getSubscriptionMonthlyFeeForPlan } from "@/lib/subscriptionPlans";
 
 const SignUpSchema = z.object({
   email: z.string().email().optional(),
@@ -122,7 +123,13 @@ export async function POST(req: Request) {
 
     user = signUpData.user;
   } else {
-    const createPayload: Record<string, unknown> = {
+    const createPayload: {
+      email: string;
+      password: string;
+      email_confirm: boolean;
+      phone_confirm: boolean;
+      phone?: string;
+    } = {
       email: safeEmail,
       password,
       email_confirm: true,
@@ -134,7 +141,7 @@ export async function POST(req: Request) {
     }
 
     const { data: createData, error: createError } =
-      await supabaseAdmin.auth.admin.createUser(createPayload as any);
+      await supabaseAdmin.auth.admin.createUser(createPayload);
 
     if (createError || !createData?.user) {
       return NextResponse.json(
@@ -192,7 +199,7 @@ export async function POST(req: Request) {
     .insert({
       tenant_id: user.id,
       status: "active",
-      monthly_fee: 5.0,
+      monthly_fee: getSubscriptionMonthlyFeeForPlan("basic"),
       billing_date: now.toISOString().split("T")[0],
       next_billing_date: activeUntil.toISOString().split("T")[0],
       active_until: activeUntil.toISOString(),

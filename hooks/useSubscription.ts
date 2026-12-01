@@ -2,10 +2,6 @@ import { useState, useEffect, useCallback } from 'react';
 import { apiGet } from '@/lib/apiClient';
 import { Subscription } from '@/types';
 
-interface SubscriptionError {
-  error: string;
-}
-
 interface UseSubscriptionReturn {
   subscription: Subscription | null;
   loading: boolean;
@@ -19,25 +15,40 @@ export function useSubscription(): UseSubscriptionReturn {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const fetchSubscription = useCallback(async () => {
+  const loadSubscription = useCallback(async () => {
     try {
-      setLoading(true);
-      setError(null);
-
       const result = await apiGet<Subscription>('/api/subscriptions');
-      setSubscription(result.data ?? null);
+      return { data: result.data ?? null, error: null };
     } catch (err) {
       const errorMessage = err instanceof Error ? err.message : 'Failed to fetch subscription';
-      setError(errorMessage);
-      setSubscription(null);
-    } finally {
-      setLoading(false);
+      return { data: null, error: errorMessage };
     }
   }, []);
 
+  const fetchSubscription = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+
+    const result = await loadSubscription();
+    setSubscription(result.data);
+    setError(result.error);
+    setLoading(false);
+  }, [loadSubscription]);
+
   useEffect(() => {
-    fetchSubscription();
-  }, [fetchSubscription]);
+    let active = true;
+
+    void loadSubscription().then((result) => {
+      if (!active) return;
+      setSubscription(result.data);
+      setError(result.error);
+      setLoading(false);
+    });
+
+    return () => {
+      active = false;
+    };
+  }, [loadSubscription]);
 
   const isActive = typeof subscription?.status === 'string' && subscription.status.toLowerCase() === 'active';
 

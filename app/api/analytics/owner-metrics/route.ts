@@ -39,7 +39,7 @@ async function readOwnerTotals(tenantId: string) {
   while (true) {
     let query = supabaseAdmin
       .from("debts")
-      .select("amount, id")
+      .select("amount, amount_paid, id")
       .eq("tenant_id", tenantId)
       .eq("paid", false)
       .order("id", { ascending: true })
@@ -52,7 +52,7 @@ async function readOwnerTotals(tenantId: string) {
     if (error) throw new Error(error.message);
     const rows = data || [];
     for (const debt of rows) {
-      unpaidDebtsTotal += Number(debt.amount || 0);
+      unpaidDebtsTotal += Math.max(0, Number(debt.amount || 0) - Number(debt.amount_paid || 0));
       unpaidDebtsCount += 1;
     }
     if (rows.length < PAGE_SIZE) break;
@@ -77,7 +77,7 @@ export async function GET(req: Request) {
   try {
     const ownerMetrics = await readOwnerTotals(tenantContext.tenantId);
 
-    let takenNotSoldUserEmails: string[] = [];
+    const takenNotSoldUserEmails: string[] = [];
     if (ownerMetrics.takenNotSoldUserIds.length > 0) {
       for (let offset = 0; offset < ownerMetrics.takenNotSoldUserIds.length; offset += MEMBER_LOOKUP_BATCH_SIZE) {
         const userIdBatch = ownerMetrics.takenNotSoldUserIds.slice(offset, offset + MEMBER_LOOKUP_BATCH_SIZE);
@@ -99,7 +99,7 @@ export async function GET(req: Request) {
       unpaid_debts_total: ownerMetrics.unpaidDebtsTotal,
       unpaid_debts_count: ownerMetrics.unpaidDebtsCount,
     });
-  } catch (err: any) {
-    return jsonError(err?.message || String(err), 500);
+  } catch (err) {
+    return jsonError(err instanceof Error ? err.message : String(err), 500);
   }
 }

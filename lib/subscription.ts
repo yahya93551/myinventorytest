@@ -3,7 +3,7 @@ import { supabaseAdmin } from '@/lib/supabaseAdmin';
 export interface SubscriptionCheckResult {
   isActive: boolean;
   status: string;
-  subscription: any | null;
+  subscription: Record<string, unknown> | null;
   error: string | null;
 }
 

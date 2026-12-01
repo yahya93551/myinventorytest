@@ -3,12 +3,25 @@
 import { FormEvent, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiGet, apiPost, apiPatch, apiDelete } from "@/lib/apiClient";
-import { CustomField, CustomFieldForm } from "@/types";
+import { CustomField, CustomFieldForm, CustomFieldType } from "@/types";
 import { X, Plus, Edit2 } from "lucide-react";
 
 interface CustomFieldsManagerProps {
   businessType?: string;
 }
+
+const CUSTOM_FIELD_TYPES: readonly CustomFieldType[] = [
+  "text",
+  "number",
+  "date",
+  "select",
+  "checkbox",
+  "textarea",
+  "currency",
+];
+
+const isCustomFieldType = (value: string): value is CustomFieldType =>
+  CUSTOM_FIELD_TYPES.some((fieldType) => fieldType === value);
 
 export function CustomFieldsManager({ businessType }: CustomFieldsManagerProps) {
   const queryClient = useQueryClient();
@@ -109,7 +122,7 @@ export function CustomFieldsManager({ businessType }: CustomFieldsManagerProps) 
 
       return { previousCustomFields };
     },
-    onError: (error: Error, variables, context: any) => {
+    onError: (error: Error, variables, context) => {
       setErrorMessage(error.message);
       if (context?.previousCustomFields) {
         queryClient.setQueryData(["custom_fields"], context.previousCustomFields);
@@ -157,7 +170,7 @@ export function CustomFieldsManager({ businessType }: CustomFieldsManagerProps) 
     const submitData: CustomFieldForm = {
       field_name: formData.field_name,
       display_name: formData.display_name,
-      field_type: (formData.field_type || "text") as any,
+      field_type: formData.field_type || "text",
       is_required: formData.is_required ?? false,
       is_visible: formData.is_visible ?? true,
       field_order: formData.field_order ?? customFields.length,
@@ -167,7 +180,7 @@ export function CustomFieldsManager({ businessType }: CustomFieldsManagerProps) 
     };
 
     if (formData.is_system) {
-      submitData.field_type = formData.field_type as any;
+      submitData.field_type = formData.field_type || "text";
       submitData.is_required = formData.is_required ?? false;
     }
 
@@ -204,15 +217,9 @@ export function CustomFieldsManager({ businessType }: CustomFieldsManagerProps) 
     return <div className="p-4 text-center text-theme-secondary">Loading custom fields...</div>;
   }
 
-  const systemFields = customFields
-    .filter((field) => field.is_system)
-    .sort((a, b) => a.field_order - b.field_order);
   const customFieldRows = customFields
     .filter((field) => !field.is_system)
     .sort((a, b) => a.field_order - b.field_order);
-  const visibleSystemFields = systemFields.filter((field) => field.is_visible);
-  const visibleCustomFields = customFieldRows.filter((field) => field.is_visible);
-
   return (
     <div className="space-y-6">
       <div className="border border-theme rounded-lg p-4 bg-theme-card">
@@ -341,13 +348,15 @@ export function CustomFieldsManager({ businessType }: CustomFieldsManagerProps) 
                   <label className="block text-sm font-medium text-theme-secondary mb-1">Field Type *</label>
                   <select
                     value={formData.field_type || "text"}
-                    onChange={(e) =>
+                    onChange={(e) => {
+                      const fieldType = e.currentTarget.value;
+                      if (!isCustomFieldType(fieldType)) return;
                       setFormData({
                         ...formData,
-                        field_type: e.target.value as any,
-                        select_options: e.target.value === "select" ? [""] : undefined,
-                      })
-                    }
+                        field_type: fieldType,
+                        select_options: fieldType === "select" ? [""] : undefined,
+                      });
+                    }}
                     disabled={formData.is_system}
                     className="w-full bg-theme-input border border-theme rounded px-3 py-2 text-theme-primary focus:outline-none focus:border-cyan-500 disabled:cursor-not-allowed disabled:opacity-60"
                   >

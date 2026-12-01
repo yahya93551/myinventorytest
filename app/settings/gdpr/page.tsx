@@ -77,10 +77,8 @@ export default function GDPRSettingsPage() {
     setBusy(true);
 
     try {
-      await apiPost("/api/account/delete-data", { confirm: true });
-      setMessage(
-        "Account deletion request created. Follow the confirmation instructions sent to your email."
-      );
+      const result = await apiPost<{ message: string }>("/api/account/delete-data", { confirm: true });
+      setMessage(result.data?.message || "Your account deletion request was recorded for manual review. No data has been deleted.");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to request account deletion.");
     } finally {
@@ -132,7 +130,7 @@ export default function GDPRSettingsPage() {
         <div className="rounded-3xl border border-slate-200 p-5 bg-slate-50">
           <h2 className="text-lg font-semibold">Delete account</h2>
           <p className="mt-2 text-sm text-slate-600">
-            Create a GDPR deletion request. This will generate a confirmation flow and prepare the tenant for permanent removal.
+            Submit a deletion request for manual review. This does not automatically delete your account or workspace data.
           </p>
           <button
             type="button"

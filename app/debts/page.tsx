@@ -12,7 +12,7 @@ import { useSubscription } from "@/hooks/useSubscription";
 import DebtModal, { DebtFormValues } from "../../components/DebtModal";
 import DebtCard, { DebtRecord } from "../../components/DebtCard";
 import Button from "../../components/Button";
-import { Search, Plus } from "lucide-react";
+import { Plus } from "lucide-react";
 import DebouncedDebtSearch from "./DebouncedDebtSearch";
 
 type DebtApiRecord = {
@@ -20,6 +20,8 @@ type DebtApiRecord = {
   customer_name: string;
   customer_phone: string;
   amount: number;
+  amount_paid: number;
+  payments?: { id: string; amount: number; paid_at: string }[];
   date: string;
   note?: string;
   paid: boolean;
@@ -33,6 +35,8 @@ const toStoredDebt = (record: DebtApiRecord): StoredDebt => ({
   name: record.customer_name,
   phone: record.customer_phone,
   amount: record.amount,
+  amount_paid: record.amount_paid,
+  payments: record.payments,
   date: record.date,
   note: record.note,
   paid: record.paid,
@@ -57,12 +61,9 @@ export default function DebtsPage() {
   const isOwner = roleData?.role === "owner";
 
   useEffect(() => {
-    if (authLoading || roleLoading) return;
+    if (authLoading || roleLoading || roleIsError || !isOwner) return;
 
     const fetchDebts = async () => {
-      setLoading(true);
-      setError(null);
-
       try {
         const response = await apiGet<DebtApiRecord[]>("/api/debts");
         setDebts((response.data || []).map(toStoredDebt));
@@ -73,21 +74,7 @@ export default function DebtsPage() {
       }
     };
 
-    if (roleIsError) {
-      const errorMessage = roleError instanceof Error ? roleError.message : "Failed to verify access";
-      setError(errorMessage);
-      setLoading(false);
-      return;
-    }
-
-    if (!isOwner) {
-      setError("Access denied. Only owners can view and manage debts.");
-      setDebts([]);
-      setLoading(false);
-      return;
-    }
-
-    fetchDebts();
+    void fetchDebts();
   }, [authLoading, roleLoading, roleIsError, roleError, isOwner]);
 
   const businessName = businessSettings?.business_name?.trim() || "Business";
@@ -100,7 +87,7 @@ export default function DebtsPage() {
       const rec = {
         name: d.name || existing?.name || "",
         phone: d.phone,
-        debts: existing ? [...existing.debts, { id: d.id, amount: d.amount, date: d.date, note: d.note, paid: d.paid }] : [{ id: d.id, amount: d.amount, date: d.date, note: d.note, paid: d.paid }],
+        debts: existing ? [...existing.debts, { id: d.id, amount: d.amount, amount_paid: d.amount_paid, payments: d.payments, date: d.date, note: d.note, paid: d.paid }] : [{ id: d.id, amount: d.amount, amount_paid: d.amount_paid, payments: d.payments, date: d.date, note: d.note, paid: d.paid }],
       };
       map.set(d.phone, rec);
     });
@@ -127,7 +114,7 @@ export default function DebtsPage() {
     arr = arr.map((customer) => ({
       ...customer,
       totalAmount: customer.debts.reduce((sum, d) => sum + (d.amount || 0), 0),
-      unpaidAmount: customer.debts.reduce((sum, d) => sum + (d.paid ? 0 : d.amount || 0), 0),
+      unpaidAmount: customer.debts.reduce((sum, d) => sum + Math.max(0, (d.amount || 0) - (d.amount_paid ?? (d.paid ? d.amount || 0 : 0))), 0),
       latestDate: customer.debts[customer.debts.length - 1]?.date || "",
     }));
 
@@ -151,7 +138,7 @@ export default function DebtsPage() {
 
   const debtStats = useMemo(() => {
     const totalDebt = debts.reduce((sum, d) => sum + (d.amount || 0), 0);
-    const totalPaid = debts.reduce((sum, d) => sum + (d.paid ? d.amount || 0 : 0), 0);
+    const totalPaid = debts.reduce((sum, d) => sum + (d.amount_paid ?? (d.paid ? d.amount || 0 : 0)), 0);
     const totalOutstanding = totalDebt - totalPaid;
     const customerCount = new Set(debts.map((d) => d.phone)).size;
     return { totalDebt, totalPaid, totalOutstanding, customerCount };
@@ -210,19 +197,25 @@ export default function DebtsPage() {
     }
   };
 
-  const handleMarkPaid = async (phone: string, debtId: string) => {
-    try {
-      const response = await apiPatch<StoredDebt>("/api/debts", { id: debtId, paid: true });
-      if (!response.data) {
-        throw new Error("Failed to update debt");
-      }
-      setDebts((s) => s.map((d) => (d.id === debtId ? { ...d, paid: true } : d)));
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to mark debt as paid");
+  const handleRecordPayment = async (_phone: string, debtId: string, amount: number) => {
+    const response = await apiPatch<Pick<DebtApiRecord, "amount_paid" | "paid"> & {
+      payments: DebtApiRecord["payments"];
+    }>("/api/debts", { id: debtId, payment_amount: amount });
+    if (!response.data) {
+      throw new Error("Failed to record debt payment");
     }
+    const updatedDebt = response.data;
+    setDebts((s) => s.map((d) => (d.id === debtId
+      ? {
+          ...d,
+          paid: updatedDebt.paid,
+          amount_paid: updatedDebt.amount_paid,
+          payments: updatedDebt.payments,
+        }
+      : d)));
   };
 
-  if (authLoading || roleLoading || subscriptionLoading || loading) {
+  if (authLoading || roleLoading || subscriptionLoading || (loading && isOwner)) {
     return (
       <div className={`flex min-h-screen items-start flex-col lg:flex-row ${dark ? "theme-dark" : "theme-light"}`}>
         <Sidebar />
@@ -415,7 +408,7 @@ export default function DebtsPage() {
                 businessName={businessName}
                 onAdd={openAddModal}
                 onDeleteDebt={handleDeleteDebt}
-                onMarkPaid={handleMarkPaid}
+                onRecordPayment={handleRecordPayment}
               />
             ))}
           </section>

@@ -19,8 +19,10 @@
     node scripts/backfill-initial-stock-logs.js --all-tenants --dry-run
 */
 
-require('dotenv').config();
-const { createClient } = require('@supabase/supabase-js');
+(async () => {
+  const dotenv = await import('dotenv');
+  dotenv.default.config();
+  const { createClient } = await import('@supabase/supabase-js');
 
 const SUPABASE_URL = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL;
 const SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -201,4 +203,5 @@ async function backfillTenant(tenantIdValue) {
     console.error('Backfill failed:', error.message || error);
     process.exit(2);
   }
+})();
 })();

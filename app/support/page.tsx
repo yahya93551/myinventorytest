@@ -11,14 +11,14 @@ export default function SupportPage() {
       <SalesRouteGuard />
       <div className="max-w-4xl mx-auto px-4 py-12">
         <h1 className="text-4xl font-bold mb-2 text-theme-primary">Support Center</h1>
-        <p className="text-theme-secondary mb-12">We're here to help. Get in touch with us.</p>
+        <p className="text-theme-secondary mb-12">We&apos;re here to help. Get in touch with us.</p>
 
         <div className="grid gap-8 md:grid-cols-2 mb-12">
           {/* Email Support */}
           <div className="p-6 border-2 border-theme-input rounded-xl hover:border-theme-primary transition">
             <div className="text-3xl mb-3">📧</div>
             <h3 className="text-xl font-bold text-theme-primary mb-2">Email Support</h3>
-            <p className="text-theme-secondary mb-2">support@yourdomain.com</p>
+            <a className="text-cyan-700 underline" href="mailto:yahyaweeko@gmail.com">yahyaweeko@gmail.com</a>
             <p className="text-sm text-gray-500">Response time: 24-48 hours</p>
           </div>
 
@@ -71,8 +71,7 @@ export default function SupportPage() {
                 <span className="group-open:rotate-180 transition">▼</span>
               </summary>
               <p className="text-theme-secondary mt-4 ml-0">
-                Go to <strong>Settings → Subscription</strong> and click "Cancel Subscription". Your access
-                will continue until the end of your billing period.
+                Contact support to request cancellation. Subscriptions are prepaid for a fixed term and do not automatically renew. A cancellation request does not end an already-paid term; access normally continues until it expires unless the account is legitimately suspended.
               </p>
             </details>
 
@@ -83,8 +82,7 @@ export default function SupportPage() {
                 <span className="group-open:rotate-180 transition">▼</span>
               </summary>
               <p className="text-theme-secondary mt-4 ml-0">
-                Yes! Go to <strong>Settings → Account → Export My Data</strong> to download your inventory
-                and sales records in CSV format.
+                Go to <strong>Settings → Privacy</strong> and request a JSON or CSV export of supported workspace records.
               </p>
             </details>
 
@@ -95,14 +93,14 @@ export default function SupportPage() {
                 <span className="group-open:rotate-180 transition">▼</span>
               </summary>
               <div className="text-theme-secondary mt-4 ml-0">
-                <p className="mb-2">Yes! We use enterprise-grade security:</p>
+                <p className="mb-2">The app uses security measures that include:</p>
                 <ul className="list-disc list-inside space-y-1 ml-2 text-sm">
-                  <li>Encryption for data in transit and at rest</li>
-                  <li>Two-factor authentication (2FA) support</li>
-                  <li>Complete audit logging of all actions</li>
-                  <li>GDPR and privacy law compliance</li>
-                  <li>Regular security audits</li>
+                  <li>Encrypted connections to service endpoints</li>
+                  <li>Optional multi-factor authentication</li>
+                  <li>Role-based workspace access controls</li>
+                  <li>Activity logging for relevant workspace actions</li>
                 </ul>
+                <p className="mt-2 text-sm">No online service can guarantee complete security. See our <a href="/legal/privacy" className="text-cyan-600 underline">Privacy Policy</a> for details.</p>
               </div>
             </details>
 
@@ -113,7 +111,7 @@ export default function SupportPage() {
                 <span className="group-open:rotate-180 transition">▼</span>
               </summary>
               <p className="text-theme-secondary mt-4 ml-0">
-                Go to <strong>Settings → Team Members</strong> and click "Invite New Member". You can assign
+                Go to <strong>Settings → Team Members</strong> and click &quot;Invite New Member&quot;. You can assign
                 different roles: Owner, Accountant, or Sales.
               </p>
             </details>
@@ -125,13 +123,9 @@ export default function SupportPage() {
                 <span className="group-open:rotate-180 transition">▼</span>
               </summary>
               <div className="text-theme-secondary mt-4 ml-0">
-                <p className="mb-2">We accept payments via:</p>
-                <ul className="list-disc list-inside space-y-1 ml-2 text-sm">
-                  <li>Mobile money (Hormuud, Somnet, others)</li>
-                  <li>Bank transfer</li>
-                  <li>WhatsApp/Email for custom arrangements</li>
-                </ul>
-                <p className="mt-3 text-sm font-semibold">Send payment to: <strong>+252686859656</strong></p>
+                <p className="mb-2">Subscription checkout currently uses EVC Plus. Select your plan and fixed duration in Subscription settings; payment is applied after provider confirmation.</p>
+                <p className="text-sm">Refund requests are reviewed individually and are not guaranteed. Duplicate payments, payment errors, and verified billing issues may be reviewed for correction or refund.</p>
+                <p className="mt-3 text-sm">Contact support to discuss cancellation or a refund. No automatic refund or automatic termination of a paid term occurs when you contact us.</p>
               </div>
             </details>
 
@@ -154,8 +148,8 @@ export default function SupportPage() {
                 <span className="group-open:rotate-180 transition">▼</span>
               </summary>
               <p className="text-theme-secondary mt-4 ml-0">
-                Go to <strong>Settings → Account → Delete Account</strong>. This will permanently delete
-                your account and all associated data within 30 days.
+                Sign in and submit a request at <a href="/delete-account" className="text-cyan-600 underline">Delete Account</a>.
+                Requests are manually reviewed; submitting one does not immediately delete your account or workspace data.
               </p>
             </details>
           </div>
@@ -163,13 +157,13 @@ export default function SupportPage() {
 
         {/* Contact Section */}
         <section className="mt-16 p-8 bg-cyan-50 border-2 border-cyan-300 rounded-xl">
-          <h2 className="text-2xl font-bold text-cyan-900 mb-4">Didn't find what you're looking for?</h2>
+          <h2 className="text-2xl font-bold text-cyan-900 mb-4">Didn&apos;t find what you&apos;re looking for?</h2>
           <p className="text-cyan-800 mb-6">
             Our support team is ready to help with any questions or issues you may have.
           </p>
           <div className="flex flex-wrap gap-4">
             <a
-              href="mailto:support@yourdomain.com"
+              href="mailto:yahyaweeko@gmail.com"
               className="px-6 py-2 bg-cyan-600 text-white rounded-lg hover:bg-cyan-700 transition"
             >
               Send Email

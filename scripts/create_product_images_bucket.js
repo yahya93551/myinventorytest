@@ -3,8 +3,10 @@
 // Usage: set SUPABASE_SERVICE_ROLE_KEY and NEXT_PUBLIC_SUPABASE_URL (or SUPABASE_URL) in env, then run:
 //   node scripts/create_product_images_bucket.js
 
-require('dotenv').config();
-const { createClient } = require('@supabase/supabase-js');
+(async () => {
+  const dotenv = await import('dotenv');
+  dotenv.default.config();
+  const { createClient } = await import('@supabase/supabase-js');
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.SUPABASE_URL;
 const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SERVICE_ROLE;
@@ -51,4 +53,5 @@ if (!serviceKey) {
     console.error('Unexpected error while creating bucket:', err?.message ?? err);
     process.exit(1);
   }
+})();
 })();

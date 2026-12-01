@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Product } from "../../types";
 import { useBusinessSettings } from "@/hooks/useCustomFields";
-import { countryOptions, normalizePhoneNumber, isPhoneNumber, splitPhoneNumber } from "@/lib/auth";
+import { countryOptions, normalizePhoneNumber, isPhoneNumber } from "@/lib/auth";
 
 type SaleMeta = {
   order_id?: string;
@@ -33,43 +33,15 @@ export default function SellModal({
   const [error, setError] = useState<string | null>(null);
   const [saleStatus, setSaleStatus] = useState<{ type: "success" | "error"; text: string } | null>(null);
   const [printAfterSale, setPrintAfterSale] = useState(false);
-  const [orderId, setOrderId] = useState(() => `INV-${Date.now()}`);
+  const [orderId] = useState(() => `INV-${Date.now()}`);
   const [customerName, setCustomerName] = useState("");
   const [customerAddress, setCustomerAddress] = useState("");
   const [customerPhone, setCustomerPhone] = useState("");
   const [countryCode, setCountryCode] = useState("+252");
   const [isPaidSale, setIsPaidSale] = useState(true);
-  const [saleUnitMode, setSaleUnitMode] = useState<"base" | "converted">("base");
+  const [saleUnitModeOverride, setSaleUnitModeOverride] = useState<"base" | "converted" | null>(null);
 
   const { data: businessSettings } = useBusinessSettings();
-
-  useEffect(() => {
-    if (sellItem) {
-      setOrderId(`INV-${Date.now()}`);
-      setCustomerName("");
-      setCustomerAddress("");
-      setCustomerPhone("");
-      setCountryCode("+252");
-      setPrintAfterSale(false);
-      setIsPaidSale(true);
-      const usesWarehouseAllocation =
-        tenantRole === "sales" && businessSettings?.business_type === "warehouse";
-      const baseAvailability = usesWarehouseAllocation
-        ? Number(sellItem.allocation_availability?.base_quantity || 0)
-        : Number(sellItem.stock || 0);
-      const convertedAvailability = usesWarehouseAllocation
-        ? Number(sellItem.allocation_availability?.converted_quantity || 0)
-        : Number(sellItem.stock || 0) * Number(sellItem.conversion_rate || 0)
-          + Number(sellItem.stock_remainder || 0);
-      const hasConversionStock =
-        typeof sellItem.conversion_rate === "number" &&
-        sellItem.conversion_rate > 0 &&
-        convertedAvailability > 0;
-      setSaleUnitMode(baseAvailability > 0 || !hasConversionStock ? "base" : "converted");
-      setError(null);
-      setSaleStatus(null);
-    }
-  }, [sellItem, tenantRole, businessSettings?.business_type]);
 
   useEffect(() => {
     if (!saleStatus) return;
@@ -91,6 +63,18 @@ export default function SellModal({
     timeZone: "Africa/Mogadishu",
   });
   const useAllocatedQuantity = tenantRole === "sales" && businessSettings?.business_type === "warehouse";
+  const baseAvailability = useAllocatedQuantity
+    ? Number(sellItem?.allocation_availability?.base_quantity || 0)
+    : Number(sellItem?.stock || 0);
+  const convertedAvailability = useAllocatedQuantity
+    ? Number(sellItem?.allocation_availability?.converted_quantity || 0)
+    : Number(sellItem?.stock || 0) * Number(sellItem?.conversion_rate || 0)
+      + Number(sellItem?.stock_remainder || 0);
+  const hasConversionStock = typeof sellItem?.conversion_rate === "number"
+    && sellItem.conversion_rate > 0
+    && convertedAvailability > 0;
+  const saleUnitMode = saleUnitModeOverride
+    ?? (baseAvailability > 0 || !hasConversionStock ? "base" : "converted");
   const quantity = typeof sellQty === "number" ? sellQty : 0;
   const hasConversion = Boolean(
     sellItem.base_unit?.trim() &&
@@ -373,7 +357,7 @@ export default function SellModal({
               value={saleUnitMode}
               onChange={(e) => {
                 const nextMode = e.target.value as "base" | "converted";
-                setSaleUnitMode(nextMode);
+                setSaleUnitModeOverride(nextMode);
                 setSellQty("");
                 setError(null);
               }}
@@ -393,7 +377,7 @@ export default function SellModal({
           placeholder="Enter quantity"
           min={1}
           max={saleUnitMode === "converted" ? availableConvertedToSell : availableToSell}
-          value={displayInputValue as any}
+          value={displayInputValue}
           onWheel={(e) => e.preventDefault()}
           onKeyDown={(e) => {
             if (["ArrowUp", "ArrowDown", "PageUp", "PageDown", "Home", "End", "e", "E", "+", "-", ".", ","].includes(e.key)) {

@@ -11,10 +11,12 @@ export default function SearchBar({
   setSearch: (v: string) => void;
 }) {
   const [local, setLocal] = useState(search);
+  const [previousSearch, setPreviousSearch] = useState(search);
 
-  useEffect(() => {
+  if (search !== previousSearch) {
+    setPreviousSearch(search);
     setLocal(search);
-  }, [search]);
+  }
 
   useEffect(() => {
     const t = setTimeout(() => setSearch(local.trim()), 300);

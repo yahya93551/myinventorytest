@@ -13,7 +13,6 @@ export default function SessionsSettingsPage() {
   const [error, setError] = useState<string | null>(null);
 
   const loadSessions = useCallback(async () => {
-    setError(null);
     try {
       const result = await apiGet<{ sessions: UserSession[] }>("/api/auth/session");
       setSessions(result.data?.sessions || []);
@@ -37,9 +36,11 @@ export default function SessionsSettingsPage() {
   };
 
   useEffect(() => {
-    if (!loading) {
-      loadSessions();
-    }
+    if (loading) return;
+    const timeoutId = window.setTimeout(() => {
+      void loadSessions();
+    }, 0);
+    return () => window.clearTimeout(timeoutId);
   }, [loading, loadSessions]);
 
   if (loading) {

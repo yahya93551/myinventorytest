@@ -9,7 +9,7 @@ import { useTheme } from "@/lib/theme-context";
 export default function Page() {
   const { dark } = useTheme();
   const { loading } = useRequireAuth();
-  const { data: tenantRoleData, isLoading: roleLoading } = useTenantRole();
+  const { isLoading: roleLoading } = useTenantRole();
 
   if (loading || roleLoading) {
     return (

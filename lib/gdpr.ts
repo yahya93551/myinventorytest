@@ -139,33 +139,34 @@ export async function compileUserDataForExport(tenantId: string) {
 /**
  * Convert data to CSV format
  */
-export function convertToCSV(data: Record<string, any>): string {
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function appendRecordsToCSV(lines: string[], label: string, value: unknown): void {
+  if (!Array.isArray(value) || value.length === 0 || !isRecord(value[0])) {
+    return;
+  }
+
+  const records = value.filter(isRecord);
+  const headers = Object.keys(records[0]);
+  lines.push(`${label}:`);
+  lines.push(headers.map((header) => `"${header}"`).join(','));
+  records.forEach((record) => {
+    lines.push(headers.map((header) => `"${record[header] || ''}"`).join(','));
+  });
+  lines.push('');
+}
+
+export function convertToCSV(data: Record<string, unknown>): string {
   const lines: string[] = [];
   
   // Add header
   const headers = Object.keys(data);
   lines.push(headers.map(h => `"${h}"`).join(','));
   
-  // Add rows
-  if (Array.isArray(data.products) && data.products.length > 0) {
-    lines.push('Products:');
-    const productHeaders = Object.keys(data.products[0]);
-    lines.push(productHeaders.map(h => `"${h}"`).join(','));
-    data.products.forEach((product: any) => {
-      lines.push(productHeaders.map(h => `"${product[h] || ''}"`).join(','));
-    });
-    lines.push('');
-  }
-  
-  if (Array.isArray(data.sales) && data.sales.length > 0) {
-    lines.push('Sales:');
-    const saleHeaders = Object.keys(data.sales[0]);
-    lines.push(saleHeaders.map(h => `"${h}"`).join(','));
-    data.sales.forEach((sale: any) => {
-      lines.push(saleHeaders.map(h => `"${sale[h] || ''}"`).join(','));
-    });
-    lines.push('');
-  }
+  appendRecordsToCSV(lines, 'Products', data.products);
+  appendRecordsToCSV(lines, 'Sales', data.sales);
   
   return lines.join('\n');
 }
@@ -299,7 +300,7 @@ export async function archiveUserDataBeforeDeletion(
 /**
  * Calculate data size for export
  */
-export function calculateDataSize(data: Record<string, any>): string {
+export function calculateDataSize(data: Record<string, unknown>): string {
   const json = JSON.stringify(data);
   const bytes = new TextEncoder().encode(json).length;
   

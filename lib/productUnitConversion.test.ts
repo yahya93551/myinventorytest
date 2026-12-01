@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ProductSchema, ProductFormSchema } from '../types';
+import { ProductSchema } from '../types';
 import { convertSaleQuantityToBaseUnits, formatNetSoldWithUnits, formatQuantityWithUnits } from './productUnitConversion';
 
 describe('Product unit conversion schema', () => {

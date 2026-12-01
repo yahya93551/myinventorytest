@@ -11,7 +11,7 @@ export const BaseProductSchema = z.object({
   stock: z.number().int().min(0, 'Stock cannot be negative'),
   image_url: z.string().optional(),
   user_id: z.string().uuid().optional(),
-  custom_data: z.record(z.string(), z.any()).optional(),
+  custom_data: z.record(z.string(), z.unknown()).optional(),
   base_unit: z.string().trim().max(50).nullable().optional(),
   converted_unit: z.string().trim().max(50).nullable().optional(),
   conversion_rate: z.union([
@@ -216,7 +216,7 @@ export interface BusinessSettings {
 
 // Extended Product with custom data
 export interface ProductWithCustomData extends Product {
-  custom_data?: Record<string, any>;
+  custom_data?: Record<string, unknown>;
 }
 
 // Custom Field Validation Schema

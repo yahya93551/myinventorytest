@@ -9,7 +9,7 @@ type Props = {
   initialPage?: string;
 };
 
-export default function DashboardShell({ children, initialPage }: Props) {
+export default function DashboardShell({ children }: Props) {
   const { dark } = useTheme();
 
   return (

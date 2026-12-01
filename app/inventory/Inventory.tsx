@@ -1,8 +1,7 @@
 ﻿"use client";
 
 import { useEffect, useRef, useState } from "react";
-import Link from "next/link";
-import { Product, ProductWithCustomData, CustomField, BulkSaleItem, ProductForm } from "../../types";
+import { Product, ProductWithCustomData, CustomField, BulkSaleItem, ProductForm, Sale } from "../../types";
 import ProductTable from "./ProductTable";
 import SellModal from "./SellModal";
 import BulkSellModal from "./BulkSellModal";
@@ -20,7 +19,13 @@ import { supabase } from "@/lib/supabase";
 
 type InventoryProps = {
   products: ProductWithCustomData[];
-  sales?: any[];
+  sales?: Array<Sale & {
+    created_at?: string;
+    product_id?: string;
+    product_name?: string;
+    order_id?: string;
+    customer_name?: string;
+  }>;
   customFields?: CustomField[];
   categories: string[];
   loading: {
@@ -94,7 +99,6 @@ export default function Inventory(props: InventoryProps) {
     sellProducts,
     returnProduct,
     discardSaleIdempotencyKey,
-    addProduct,
     addProductWithResult,
     currentPage,
     totalCount,
@@ -113,7 +117,7 @@ export default function Inventory(props: InventoryProps) {
   const [baseUnit, setBaseUnit] = useState("");
   const [convertedUnit, setConvertedUnit] = useState("");
   const [conversionRate, setConversionRate] = useState<number | "">("");
-  const [customData, setCustomData] = useState<Record<string, any>>({});
+  const [customData, setCustomData] = useState<Record<string, string | number | boolean | null>>({});
 
   const [editItem, setEditItem] = useState<Product | null>(null);
   const [restockItem, setRestockItem] = useState<Product | null>(null);
@@ -127,9 +131,9 @@ export default function Inventory(props: InventoryProps) {
   const [returnAmount, setReturnAmount] = useState<number | "">(1);
   const [returnReason, setReturnReason] = useState("");
   const [returnContext, setReturnContext] = useState({
-    invoiceNumber: `INV-${Date.now()}`,
+    invoiceNumber: "",
     customerName: "Walk-in customer",
-    returnDate: new Date().toLocaleString(),
+    returnDate: "",
   });
   const [bulkSellOpen, setBulkSellOpen] = useState(false);
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
@@ -153,11 +157,13 @@ export default function Inventory(props: InventoryProps) {
     setTimeout(() => setMessage(null), 3000);
   };
 
-  useEffect(() => {
+  const [previousCategories, setPreviousCategories] = useState(categories);
+  if (categories !== previousCategories) {
+    setPreviousCategories(categories);
     if (!category && categories.length > 0) {
       setCategory(categories[0]);
     }
-  }, [categories]);
+  }
 
   useEffect(() => {
     const loadTenantRole = async () => {
@@ -344,7 +350,7 @@ export default function Inventory(props: InventoryProps) {
           const filePath = `products/${Date.now()}_${imageFile.name.replace(/\s+/g, '_')}`;
           const { error: uploadError } = await supabase.storage
             .from('product-images')
-            .upload(filePath, uploadBlob as any, { upsert: false });
+            .upload(filePath, uploadBlob, { upsert: false });
 
           if (uploadError) {
             console.warn('Background image upload failed:', uploadError.message);
@@ -796,33 +802,41 @@ export default function Inventory(props: InventoryProps) {
       )}
 
       {/* MODALS */}
-      <SellModal
-        sellItem={sellItem}
-        sellQty={sellQty}
-        setSellQty={setSellQty}
-        setSellItem={setSellItem}
-        confirmSell={confirmSell}
-        tenantRole={tenantRole}
-      />
+      {sellItem ? (
+        <SellModal
+          key={sellItem.id}
+          sellItem={sellItem}
+          sellQty={sellQty}
+          setSellQty={setSellQty}
+          setSellItem={setSellItem}
+          confirmSell={confirmSell}
+          tenantRole={tenantRole}
+        />
+      ) : null}
 
-      <BulkSellModal
-        isOpen={bulkSellOpen}
-        products={products}
-        onClose={() => {
-          discardSaleIdempotencyKey("bulk");
-          setBulkSellOpen(false);
-        }}
-        onConfirm={sellProducts}
-        showMessage={showMessage}
-      />
+      {bulkSellOpen ? (
+        <BulkSellModal
+          isOpen
+          products={products}
+          onClose={() => {
+            discardSaleIdempotencyKey("bulk");
+            setBulkSellOpen(false);
+          }}
+          onConfirm={sellProducts}
+          showMessage={showMessage}
+        />
+      ) : null}
 
-      <EditProductModal
-        editItem={editItem}
-        categories={categories}
-        customFields={customFields}
-        setEditItem={setEditItem}
-        saveEdit={saveEdit}
-      />
+      {editItem ? (
+        <EditProductModal
+          key={editItem.id}
+          editItem={editItem}
+          categories={categories}
+          customFields={customFields}
+          setEditItem={setEditItem}
+          saveEdit={saveEdit}
+        />
+      ) : null}
 
       <RestockModal
         restockItem={restockItem}

@@ -1,7 +1,7 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 import { jsonError } from "@/lib/api";
 
-export async function POST(_req: NextRequest) {
+export async function POST() {
   return jsonError("Use Supabase Auth native MFA enrollment", 410);
 }
 

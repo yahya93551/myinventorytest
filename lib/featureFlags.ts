@@ -4,6 +4,8 @@ export const FEATURE_CUSTOM_FIELDS =
     (process.env.NEXT_PUBLIC_FEATURE_CUSTOM_FIELDS === 'true' || process.env.FEATURE_CUSTOM_FIELDS === 'true')) ||
   false;
 
-export default {
+const featureFlags = {
   FEATURE_CUSTOM_FIELDS,
 };
+
+export default featureFlags;
