@@ -1,21 +1,21 @@
 // app/api/account/delete-data/route.ts - GDPR account deletion request
 import { getServerTenantContext, jsonSuccess, jsonError } from '@/lib/api';
 import { createAccountDeletionRequest } from '@/lib/gdpr';
-import { NextRequest, NextResponse } from 'next/server';
+import { NextResponse } from 'next/server';
 import { z } from 'zod';
 
 const DeleteDataSchema = z.object({
   confirm: z.literal(true),
 });
 
-export async function POST(req: NextRequest) {
+export async function POST(req: Request) {
   try {
-    const tenantContext = await getServerTenantContext(req as any);
+    const tenantContext = await getServerTenantContext(req);
     if ('error' in tenantContext) {
       return jsonError(tenantContext.error, tenantContext.status);
     }
 
-    const payload = await req.json();
+    const payload = await req.json().catch(() => null);
     const parsed = DeleteDataSchema.safeParse(payload);
 
     if (!parsed.success) {
@@ -28,10 +28,9 @@ export async function POST(req: NextRequest) {
     );
 
     return jsonSuccess({
-      message: 'Account deletion request created',
-      deletion_token: deletionRequest.deletion_token,
-      expires_at: deletionRequest.expires_at,
-      note: 'A confirmation email should be sent with the deletion link.',
+      message: 'Your account deletion request was recorded for manual review. No data has been deleted.',
+      request_id: deletionRequest.id,
+      status: deletionRequest.status,
     });
   } catch (err) {
     console.error('[GDPR] Account deletion request failed:', err);
@@ -39,6 +38,6 @@ export async function POST(req: NextRequest) {
   }
 }
 
-export async function OPTIONS(req: NextRequest) {
+export async function OPTIONS() {
   return new NextResponse(null, { status: 204 });
 }

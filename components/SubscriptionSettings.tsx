@@ -60,10 +60,10 @@ export function SubscriptionSettings() {
           <Card className="p-6 bg-blue-50 border-blue-200">
             <h3 className="font-semibold text-blue-900 mb-2">📋 How It Works</h3>
             <ul className="text-sm text-blue-800 space-y-1">
-              <li>✓ Request a subscription for $5/month</li>
-              <li>✓ Our admin team will review and approve your request</li>
-              <li>✓ Once approved, you'll have access to all inventory features</li>
-              <li>✓ Your subscription will auto-renew monthly</li>
+              <li>✓ Pay upfront for a selected fixed subscription duration</li>
+              <li>✓ Payments do not automatically renew; renew manually if you want to continue</li>
+              <li>✓ Request cancellation or discuss a refund with support</li>
+              <li>✓ Cancellation does not automatically end an already-paid term; refund requests are reviewed individually and are not guaranteed</li>
             </ul>
           </Card>
           <SubscriptionStatus />

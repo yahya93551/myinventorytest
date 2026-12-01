@@ -8,6 +8,21 @@ import { registerCurrentSession } from "@/lib/apiClient";
 import { CheckCircle2, Lock, Mail, Phone, ShieldCheck, Sparkles, Zap } from "lucide-react";
 import { createPhoneFallbackEmail, isPhoneNumber, normalizePhoneNumber } from "@/lib/auth";
 
+function getPostLoginPath() {
+  if (typeof window === "undefined") return "/";
+
+  const nextPath = new URLSearchParams(window.location.search).get("next");
+  if (!nextPath?.startsWith("/") || nextPath.startsWith("//")) return "/";
+
+  try {
+    const destination = new URL(nextPath, window.location.origin);
+    if (destination.origin !== window.location.origin || destination.pathname === "/login") return "/";
+    return `${destination.pathname}${destination.search}${destination.hash}`;
+  } catch {
+    return "/";
+  }
+}
+
 const countryOptions = [
   { code: "+252", country: "Somalia", flag: "🇸🇴" },
   { code: "+1", country: "United States", flag: "🇺🇸" },
@@ -54,7 +69,7 @@ export default function LoginPage() {
           await beginMFAChallenge();
           return;
         }
-        router.push("/");
+        router.replace(getPostLoginPath());
       } catch (err) {
         // Stay on login page on error
       }
@@ -90,8 +105,9 @@ export default function LoginPage() {
 
   const finishLogin = async () => {
     await registerCurrentSession();
-    if (typeof window !== 'undefined') window.location.href = '/';
-    else router.push('/');
+    const destination = getPostLoginPath();
+    if (typeof window !== 'undefined') window.location.href = destination;
+    else router.push(destination);
   };
 
   useEffect(() => {
@@ -818,7 +834,7 @@ export default function LoginPage() {
             <div className="flex items-center gap-4">
               <Link href="/legal/privacy" className="hover:underline">Privacy</Link>
               <Link href="/legal/terms" className="hover:underline">Terms</Link>
-              <a href="mailto:support@myinventory.example" className="hover:underline">Support</a>
+              <a               href="mailto:yahyaweeko@gmail.com" className="hover:underline">Support</a>
               <a href="https://wa.me/+252686859656" target="_blank" rel="noreferrer" className="hover:underline">WhatsApp</a>
             </div>
 
